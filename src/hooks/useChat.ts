@@ -533,6 +533,37 @@ export function useChat() {
       const currentStepId = stateRef.current.currentStepId;
       const typingMs = propsRef.current.typingDelay ?? 0;
 
+      /**
+       * Free text → keywords (incl. the greeting shortcut), then `fallbackMessage`. `quickReplies` stay on the reply
+       * when the text arrived at a quick-reply step, so the visitor can still pick an option. Returns false when
+       * nothing answered it.
+       */
+      const answerFreeText = async (quickReplies?: ChatMessage['quickReplies']): Promise<boolean> => {
+        const keywords: KeywordRoute[] = [...(propsRef.current.keywords ?? [])];
+        if (propsRef.current.greetingResponse) {
+          keywords.push({
+            patterns: GREETING_PATTERNS,
+            response: propsRef.current.greetingResponse,
+            matchType: 'exact',
+            priority: -1,
+          });
+        }
+        const match = keywords.length > 0 ? findKeywordMatch(text.trim(), keywords) : null;
+        if (match?.next && flowRef.current) {
+          if (typingMs > 0) await delay(typingMs);
+          if (isStale(runId)) return true;
+          if (quickReplies) dispatch({ type: ChatActionType.ClearQuickReplies });
+          processFlowStep(match.next);
+          return true;
+        }
+        const fb = propsRef.current.fallbackMessage;
+        const reply = match?.response ?? (typeof fb === 'function' ? fb(text) : fb);
+        if (!reply) return false;
+        if (typingMs > 0) await delay(typingMs);
+        await addBotMessage(reply, quickReplies ? { quickReplies } : undefined);
+        return true;
+      };
+
       // ── Active flow step ─────────────────────────────────────
       if (flowRef.current && currentStepId) {
         const step = flowRef.current.getStep(currentStepId);
@@ -554,7 +585,7 @@ export function useChat() {
               } else {
                 endFlow();
               }
-            } else {
+            } else if (!(await answerFreeText(step.quickReplies))) {
               addBotMessage(
                 "I didn't quite get that. Please choose one of the options below:",
                 { quickReplies: step.quickReplies },
@@ -593,51 +624,7 @@ export function useChat() {
       }
 
       // ── No active flow step — try keyword / greeting / fallback ──
-
-      // Build runtime keyword list (user keywords + greeting shortcut)
-      const keywords: KeywordRoute[] = [...(propsRef.current.keywords ?? [])];
-      if (propsRef.current.greetingResponse) {
-        keywords.push({
-          patterns: GREETING_PATTERNS,
-          response: propsRef.current.greetingResponse,
-          matchType: 'exact',
-          priority: -1,
-        });
-      }
-
-      if (keywords.length > 0) {
-        const match = findKeywordMatch(text.trim(), keywords);
-        if (match) {
-          // Jump to flow step if route specifies `next`
-          if (match.next && flowRef.current) {
-            if (typingMs > 0) await delay(typingMs);
-            if (isStale(runId)) return;
-            processFlowStep(match.next);
-            return;
-          }
-          // Send response message
-          if (match.response) {
-            if (typingMs > 0) {
-              await delay(typingMs);
-            }
-            await addBotMessage(match.response);
-            return;
-          }
-        }
-      }
-
-      // Fallback
-      const fb = propsRef.current.fallbackMessage;
-      if (fb) {
-        const fbText = typeof fb === 'function' ? fb(text) : fb;
-        if (fbText) {
-          if (typingMs > 0) {
-            await delay(typingMs);
-          }
-          await addBotMessage(fbText);
-          return;
-        }
-      }
+      if (await answerFreeText()) return;
 
       // Nothing handled it — fire unhandled callback
       propsRef.current.callbacks?.onUnhandledMessage?.(text, { currentStepId });

@@ -87,22 +87,6 @@ const GLOBAL_STYLES = `
  *  mounted this long after closing so the animation can play. */
 const CLOSE_MS = 320;
 
-// Inject styles globally once per document, not per component instance
-let globalStyleInjected = false;
-function ensureGlobalStyles() {
-  if (globalStyleInjected) return;
-  if (typeof document === 'undefined') return;
-  if (document.querySelector('style[data-chatbot-styles]')) {
-    globalStyleInjected = true;
-    return;
-  }
-  const style = document.createElement('style');
-  style.setAttribute('data-chatbot-styles', '');
-  style.textContent = GLOBAL_STYLES;
-  document.head.appendChild(style);
-  globalStyleInjected = true;
-}
-
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -132,11 +116,6 @@ export function ChatBot<
   stateRef.current = state;
   const pluginsRef = useRef(props.plugins);
   pluginsRef.current = props.plugins;
-
-  // Inject global styles once
-  useEffect(() => {
-    ensureGlobalStyles();
-  }, []);
 
   const pluginKey = props.plugins?.map((p) => p.name).join('|') ?? '';
 
@@ -313,6 +292,9 @@ export function ChatBot<
     <ChatContext.Provider value={contextValue}>
       <ChatConfigContext.Provider value={configValue}>
         <div style={rootStyle} className={props.className}>
+          {/* Rendered with the widget, not injected into <head> once: frameworks that own <head> (Next.js with
+              React 19) can drop foreign tags there, which left the launcher icons and animations unstyled. */}
+          <style data-chatbot-styles="" dangerouslySetInnerHTML={{ __html: GLOBAL_STYLES }} />
           <ChatWindow styles={styles} position={position} zIndex={props.zIndex} hidden={!state.isOpen && !closing} />
           {notifEnabled && showNotif && !state.isOpen && (() => {
             const slot = props.customizeChat?.launcherNotification?.component;
