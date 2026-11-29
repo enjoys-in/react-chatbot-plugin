@@ -91,15 +91,20 @@ export class PluginManager {
 
   async destroy(): Promise<void> {
     if (!this.context) return;
-    for (const plugin of this.plugins) {
-      try {
-        await plugin.onDestroy?.(this.context);
-      } catch (err) {
-        console.error(`[Plugin:${plugin.name}] onDestroy error:`, err);
-      }
-    }
-    this.eventHandlers.clear();
+    const ctx = this.context;
+    const plugins = this.plugins;
     this.plugins = [];
+    // Start every onDestroy now: a replacement manager may already share these plugin instances
+    await Promise.allSettled(
+      plugins.map(async (plugin) => {
+        try {
+          await plugin.onDestroy?.(ctx);
+        } catch (err) {
+          console.error(`[Plugin:${plugin.name}] onDestroy error:`, err);
+        }
+      }),
+    );
+    this.eventHandlers.clear();
   }
 
   private dispatchEvent(event: ChatPluginEvent): void {

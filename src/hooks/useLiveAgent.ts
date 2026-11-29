@@ -9,6 +9,7 @@ import { SioDriver } from '../core/drivers/SioDriver';
 import { DEFAULT_LIVE_AGENT_EVENTS } from '../types/liveAgent';
 import type { LiveAgentConfig, ResolvedLiveAgentEvents, AgentInfo } from '../types/liveAgent';
 import type { ChatMessage } from '../types/message';
+import { ChatActionType } from '../context/ChatContext';
 import type { ChatAction } from '../context/ChatContext';
 import { uid } from '../utils/helpers';
 
@@ -40,11 +41,19 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
   const isLiveRef = useRef(false);
   const agentInfoRef = useRef<AgentInfo | null>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const messagesRef = useRef(messages);
-  messagesRef.current = messages;
+  const lastTypingRef = useRef(0);
+  const shouldPersistRef = useRef(false);
+  const configRef = useRef(config);
+  configRef.current = config;
+
+  const instance = config?.instance;
+  const connectionKey = config
+    ? [config.type, config.sessionId, config.storageKey, config.persistSession, JSON.stringify(config.events ?? {})].join('|')
+    : null;
 
   // ── Build adapter on mount ──────────────────────────────────
   useEffect(() => {
+    const config = configRef.current;
     if (!config) return;
 
     const events = resolveEvents(config.events);
@@ -71,9 +80,9 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
         ...(d.attachments?.length ? { attachments: d.attachments } : {}),
         metadata: d.agent ? { agentName: d.agent.name, agentAvatar: d.agent.avatar } : undefined,
       };
-      dispatch({ type: 'SET_TYPING', payload: false });
-      dispatch({ type: 'ADD_MESSAGE', payload: msg });
-      persistMessages([...messagesRef.current, msg], config);
+      dispatch({ type: ChatActionType.SetTyping, payload: false });
+      shouldPersistRef.current = true;
+      dispatch({ type: ChatActionType.AddMessage, payload: msg });
     };
 
     // ── Listen: agent joined ────────────────────────────────
@@ -81,8 +90,8 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
       const d = data as AgentInfo;
       agentInfoRef.current = d;
       isLiveRef.current = true;
-      dispatch({ type: 'SET_LIVE_AGENT', payload: true } as ChatAction);
-      dispatch({ type: 'SET_AGENT_INFO', payload: d } as ChatAction);
+      dispatch({ type: ChatActionType.SetLiveAgent, payload: true });
+      dispatch({ type: ChatActionType.SetAgentInfo, payload: d });
 
       const sysMsg: ChatMessage = {
         id: uid(),
@@ -90,8 +99,8 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
         text: `${d.name} joined the chat`,
         timestamp: Date.now(),
       };
-      dispatch({ type: 'ADD_MESSAGE', payload: sysMsg });
-      config.onAgentJoined?.(d);
+      dispatch({ type: ChatActionType.AddMessage, payload: sysMsg });
+      configRef.current?.onAgentJoined?.(d);
     };
 
     // ── Listen: agent left ──────────────────────────────────
@@ -99,8 +108,8 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
       const d = data as AgentInfo;
       agentInfoRef.current = null;
       isLiveRef.current = false;
-      dispatch({ type: 'SET_LIVE_AGENT', payload: false } as ChatAction);
-      dispatch({ type: 'SET_AGENT_INFO', payload: null } as ChatAction);
+      dispatch({ type: ChatActionType.SetLiveAgent, payload: false });
+      dispatch({ type: ChatActionType.SetAgentInfo, payload: null });
 
       const sysMsg: ChatMessage = {
         id: uid(),
@@ -108,17 +117,17 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
         text: `${d.name} left the chat`,
         timestamp: Date.now(),
       };
-      dispatch({ type: 'ADD_MESSAGE', payload: sysMsg });
-      config.onAgentLeft?.(d);
+      dispatch({ type: ChatActionType.AddMessage, payload: sysMsg });
+      configRef.current?.onAgentLeft?.(d);
     };
 
     // ── Listen: agent typing ────────────────────────────────
     const onAgentTyping = () => {
-      dispatch({ type: 'SET_TYPING', payload: true });
+      dispatch({ type: ChatActionType.SetTyping, payload: true });
       // Auto-clear after 3s if no new typing event
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       typingTimerRef.current = setTimeout(() => {
-        dispatch({ type: 'SET_TYPING', payload: false });
+        dispatch({ type: ChatActionType.SetTyping, payload: false });
       }, 3000);
     };
 
@@ -128,8 +137,8 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
       if (d.agent) {
         agentInfoRef.current = d.agent;
         isLiveRef.current = true;
-        dispatch({ type: 'SET_LIVE_AGENT', payload: true } as ChatAction);
-        dispatch({ type: 'SET_AGENT_INFO', payload: d.agent } as ChatAction);
+        dispatch({ type: ChatActionType.SetLiveAgent, payload: true });
+        dispatch({ type: ChatActionType.SetAgentInfo, payload: d.agent });
       }
       const sysMsg: ChatMessage = {
         id: uid(),
@@ -137,7 +146,7 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
         text: d.message ?? `Connected to ${d.agent?.name ?? 'an agent'}`,
         timestamp: Date.now(),
       };
-      dispatch({ type: 'ADD_MESSAGE', payload: sysMsg });
+      dispatch({ type: ChatActionType.AddMessage, payload: sysMsg });
     };
 
     // ── Listen: queue update ────────────────────────────────
@@ -150,16 +159,16 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
         text: `You are #${d.position} in queue.${waitText}`,
         timestamp: Date.now(),
       };
-      dispatch({ type: 'ADD_MESSAGE', payload: sysMsg });
-      config.onQueueUpdate?.(d.position, d.estimatedWait);
+      dispatch({ type: ChatActionType.AddMessage, payload: sysMsg });
+      configRef.current?.onQueueUpdate?.(d.position, d.estimatedWait);
     };
 
     // ── Listen: session history ─────────────────────────────
     const onSessionHistory = (data: unknown) => {
       const d = data as { messages?: ChatMessage[] };
       if (d.messages?.length) {
-        dispatch({ type: 'ADD_MESSAGES', payload: d.messages });
-        config.onSessionRestored?.(d.messages.length);
+        dispatch({ type: ChatActionType.AddMessages, payload: d.messages });
+        configRef.current?.onSessionRestored?.(d.messages.length);
       }
     };
 
@@ -176,7 +185,7 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
     if (config.persistSession !== false) {
       const stored = loadPersistedMessages(config);
       if (stored.length) {
-        dispatch({ type: 'ADD_MESSAGES', payload: stored });
+        dispatch({ type: ChatActionType.AddMessages, payload: stored });
         config.onSessionRestored?.(stored.length);
       }
     }
@@ -199,7 +208,12 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
       config.onDisconnect?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config, dispatch]);
+  }, [instance, connectionKey, dispatch]);
+
+  useEffect(() => {
+    const config = configRef.current;
+    if (config && shouldPersistRef.current) persistMessages(messages, config);
+  }, [messages]);
 
   // ── Public: send message via adapter ────────────────────────
   const sendLiveMessage = useCallback(
@@ -211,6 +225,9 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
 
   // ── Public: send typing indicator (throttled) ──────────────
   const sendTyping = useCallback(() => {
+    const now = Date.now();
+    if (now - lastTypingRef.current < 2000) return;
+    lastTypingRef.current = now;
     adapterRef.current?.sendUserTyping();
   }, []);
 
@@ -226,7 +243,7 @@ export function useLiveAgent({ config, dispatch, messages }: UseLiveAgentOptions
           : 'Requesting a live agent…',
         timestamp: Date.now(),
       };
-      dispatch({ type: 'ADD_MESSAGE', payload: sysMsg });
+      dispatch({ type: ChatActionType.AddMessage, payload: sysMsg });
     },
     [dispatch],
   );

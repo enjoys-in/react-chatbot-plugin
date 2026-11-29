@@ -12,9 +12,16 @@ interface DynamicFormProps {
   onSubmit: (data: Record<string, unknown>) => void;
   primaryColor: string;
   renderFormField?: FormFieldRenderMap;
+  submitted?: boolean;
 }
 
-export const DynamicForm: React.FC<DynamicFormProps> = ({ config, onSubmit, primaryColor, renderFormField }) => {
+export const DynamicForm: React.FC<DynamicFormProps> = ({
+  config,
+  onSubmit,
+  primaryColor,
+  renderFormField,
+  submitted: initiallySubmitted = false,
+}) => {
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     const init: Record<string, unknown> = {};
     for (const field of config.fields) {
@@ -32,7 +39,7 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({ config, onSubmit, prim
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(initiallySubmitted);
 
   const setValue = useCallback((name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));

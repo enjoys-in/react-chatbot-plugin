@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import type { CSSProperties } from 'react';
 import type { ChatStyles } from '../styles/theme';
 import { ChatBubbleIcon, ChevronDownIcon } from './icons';
-import { useChatContext } from '../context/ChatContext';
+import { useChatConfig } from '../context/ChatContext';
 
 interface LauncherProps {
   onClick: () => void;
@@ -16,7 +16,7 @@ interface LauncherProps {
   unreadCount?: number;
 }
 
-export const Launcher: React.FC<LauncherProps> = ({
+export const Launcher = memo(function Launcher({
   onClick,
   isOpen,
   position,
@@ -25,8 +25,8 @@ export const Launcher: React.FC<LauncherProps> = ({
   closeIcon,
   zIndex,
   unreadCount = 0,
-}) => {
-  const { props: chatProps } = useChatContext();
+}: LauncherProps) {
+  const { props: chatProps } = useChatConfig();
   const icons = chatProps.icons;
   const [hover, setHover] = useState(false);
 
@@ -83,4 +83,4 @@ export const Launcher: React.FC<LauncherProps> = ({
       )}
     </button>
   );
-};
+});

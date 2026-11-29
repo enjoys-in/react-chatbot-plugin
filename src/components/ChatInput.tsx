@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo, useEffect, memo } from 'react';
 import type { CSSProperties } from 'react';
 import type { FileUploadConfig } from '../types/config';
 import { SendIcon, EmojiIcon, MicIcon } from './icons';
@@ -8,7 +8,7 @@ import { commandMenuQuery, filterCommands, resolveCommands } from '../core/comma
 import type { SlashCommand } from '../types/command';
 import { EmojiPicker } from './EmojiPicker';
 import { FileUploadButton, FilePreviewList } from './FileUpload';
-import { useChatContext } from '../context/ChatContext';
+import { useChatConfig } from '../context/ChatContext';
 
 interface ChatInputProps {
   onSend: (text: string, files?: File[]) => void;
@@ -20,9 +20,10 @@ interface ChatInputProps {
   enableEmoji?: boolean;
   fileUpload?: FileUploadConfig;
   onFileUpload?: (files: File[]) => void;
+  onTyping?: () => void;
 }
 
-export const ChatInput: React.FC<ChatInputProps> = ({
+export const ChatInput = memo(function ChatInput({
   onSend,
   placeholder = 'Type a message...',
   primaryColor,
@@ -32,8 +33,9 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   enableEmoji = false,
   fileUpload,
   onFileUpload,
-}) => {
-  const { props: chatProps } = useChatContext();
+  onTyping,
+}: ChatInputProps) {
+  const { props: chatProps } = useChatConfig();
   const icons = chatProps.icons;
   const [text, setText] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
@@ -103,12 +105,16 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   const handleSend = useCallback(() => {
     const trimmed = text.trim();
     if (!trimmed && attachedFiles.length === 0) return;
+    if (isListening) {
+      (recognitionRef.current as { stop?: () => void } | null)?.stop?.();
+      setIsListening(false);
+    }
     onSend(trimmed, attachedFiles.length > 0 ? attachedFiles : undefined);
     setText('');
     setAttachedFiles([]);
     if (inputRef.current) inputRef.current.style.height = 'auto';
     inputRef.current?.focus();
-  }, [text, attachedFiles, onSend]);
+  }, [text, attachedFiles, onSend, isListening]);
 
   /** Chosen from the menu — send it as `/name`, which `sendMessage` already
    *  routes to the command handler, so there's no second execution path. */
@@ -155,6 +161,11 @@ export const ChatInput: React.FC<ChatInputProps> = ({
   // Typing indicator — debounce typing events
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  useEffect(() => () => {
+    (recognitionRef.current as { stop?: () => void } | null)?.stop?.();
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+  }, []);
+
   /** Grow with the content up to a ceiling, then scroll inside. */
   const autoGrow = (el: HTMLTextAreaElement | null) => {
     if (!el) return;
@@ -168,10 +179,13 @@ export const ChatInput: React.FC<ChatInputProps> = ({
     setMenuIndex(0);
     // A new `/…` query undoes an earlier Escape.
     if (commandMenuQuery(val) === null) setMenuDismissed(false);
-    if (chatProps.showUserTyping && chatProps.callbacks?.onUserTyping) {
-      chatProps.callbacks.onUserTyping(true);
-      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-      typingTimerRef.current = setTimeout(() => chatProps.callbacks?.onUserTyping?.(false), 2000);
+    if (chatProps.showUserTyping) {
+      onTyping?.();
+      if (chatProps.callbacks?.onUserTyping) {
+        chatProps.callbacks.onUserTyping(true);
+        if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = setTimeout(() => chatProps.callbacks?.onUserTyping?.(false), 2000);
+      }
     }
   };
 
@@ -353,4 +367,4 @@ export const ChatInput: React.FC<ChatInputProps> = ({
       </div>
     </div>
   );
-};
+});

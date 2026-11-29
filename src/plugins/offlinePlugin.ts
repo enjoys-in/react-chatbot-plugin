@@ -13,6 +13,7 @@ export function offlinePlugin(options?: {
 }): ChatPlugin {
   const storageKey = options?.storageKey ?? 'cb_offline_queue';
   let queue: Array<{ text: string; timestamp: number }> = [];
+  let removeListeners: (() => void) | null = null;
 
   const loadQueue = () => {
     try {
@@ -52,6 +53,10 @@ export function offlinePlugin(options?: {
 
       window.addEventListener('online', handleOnline);
       window.addEventListener('offline', handleOffline);
+      removeListeners = () => {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      };
     },
 
     onMessage(message, ctx) {
@@ -61,6 +66,11 @@ export function offlinePlugin(options?: {
         ctx.addBotMessage('📥 Message queued — will send when online.');
         return undefined;
       }
+    },
+
+    onDestroy() {
+      removeListeners?.();
+      removeListeners = null;
     },
   };
 }

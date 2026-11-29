@@ -109,7 +109,8 @@ export class FlowEngine {
     const labelMatch = step.quickReplies.find((r) => r.label.toLowerCase().replace(/[^\w\s]/g, '').trim() === lower);
     if (labelMatch) return labelMatch;
     // Contains match
-    const contains = step.quickReplies.find((r) => lower.includes(r.value.toLowerCase()) || r.label.toLowerCase().includes(lower));
+    const wholeWords = new RegExp(`(^|\\W)${escapeRegExp(lower)}(\\W|$)`);
+    const contains = step.quickReplies.find((r) => lower.includes(r.value.toLowerCase()) || wholeWords.test(r.label.toLowerCase()));
     return contains;
   }
 
@@ -138,6 +139,7 @@ export class FlowEngine {
         sender: 'bot',
         timestamp: Date.now(),
         form: step.form,
+        metadata: { stepId: step.id },
       });
     }
 
@@ -148,6 +150,7 @@ export class FlowEngine {
         sender: 'bot',
         timestamp: Date.now(),
         component: step.component,
+        metadata: { stepId: step.id },
       });
     }
 
@@ -174,6 +177,10 @@ export class FlowEngine {
         return false;
     }
   }
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export function createQuickReplyMessage(
