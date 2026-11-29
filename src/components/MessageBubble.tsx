@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, memo } from 'react';
 import type { ChatMessage, MessageAttachment, MarkdownOptions } from '../types';
 import type { ChatStyles } from '../styles/theme';
 import { FileIcon, EditIcon, TrashIcon } from './icons';
-import { useChatContext } from '../context/ChatContext';
+import { ChatActionType, useChatConfig } from '../context/ChatContext';
 import { renderMarkdown } from '../utils/markdown';
 import { motion, typography } from '../styles/theme';
 
@@ -35,17 +35,12 @@ const BotMessageAvatar: React.FC<{ avatar: React.ReactNode }> = ({ avatar }) => 
   </div>
 );
 
-export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, styles }) => {
-  const { props: chatProps } = useChatContext();
+export const MessageBubble = memo(function MessageBubble({ message, styles }: MessageBubbleProps) {
+  const { props: chatProps } = useChatConfig();
   const isBot = message.sender === 'bot';
   const isAgent = message.sender === 'agent';
   const isSystem = message.sender === 'system';
   const bubbleStyle = isBot || isSystem || isAgent ? styles.botBubble : styles.userBubble;
-
-  const hasContent = message.text || (message.attachments && message.attachments.length > 0);
-  if (!hasContent) return null;
-
-  const agentName = message.agentName ?? (message.metadata?.agentName as string | undefined);
 
   // The `markdown` prop applies to every message; a per-message flag is more
   // specific and wins where present — including `false`, which lets a plugin
@@ -57,6 +52,19 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, styles })
     | undefined;
   const markdownOpts =
     perMessageMarkdown !== undefined ? perMessageMarkdown : chatProps.markdown;
+
+  const renderedText = useMemo(
+    () =>
+      message.text && markdownOpts
+        ? renderMarkdown(message.text, markdownOpts === true ? {} : markdownOpts)
+        : message.text,
+    [message.text, markdownOpts],
+  );
+
+  const hasContent = message.text || (message.attachments && message.attachments.length > 0);
+  if (!hasContent) return null;
+
+  const agentName = message.agentName ?? (message.metadata?.agentName as string | undefined);
   const botAvatar = chatProps.botAvatar;
   const showAvatar = (isBot || isAgent) && !isSystem && botAvatar != null;
 
@@ -90,11 +98,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, styles })
         </div>
       )}
       {message.text && (
-        <span style={{ display: 'block' }}>
-          {markdownOpts
-            ? renderMarkdown(message.text, markdownOpts === true ? {} : markdownOpts)
-            : message.text}
-        </span>
+        <span style={{ display: 'block' }}>{renderedText}</span>
       )}
       {message.attachments && message.attachments.length > 0 && (
         <div style={{ marginTop: message.text ? '10px' : 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -139,7 +143,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, styles })
       {bubble}
     </div>
   );
-};
+});
 
 // ─── Attachment Preview ──────────────────────────────────────────
 
@@ -149,7 +153,7 @@ interface AttachmentPreviewProps {
 }
 
 const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({ attachment, isBot }) => {
-  const { props: chatProps } = useChatContext();
+  const { props: chatProps } = useChatConfig();
   const icons = chatProps.icons;
   const isImage = attachment.type.startsWith('image/');
 
@@ -235,7 +239,7 @@ function formatFileSize(bytes: number): string {
 const DEFAULT_REACTIONS = ['👍', '👎', '❤️', '😂', '😮'];
 
 const MessageReactions: React.FC<{ message: ChatMessage }> = ({ message }) => {
-  const { props: chatProps, dispatch } = useChatContext();
+  const { props: chatProps, dispatch } = useChatConfig();
   const [showPicker, setShowPicker] = useState(false);
 
   const emojis = Array.isArray(chatProps.enableReactions)
@@ -251,7 +255,7 @@ const MessageReactions: React.FC<{ message: ChatMessage }> = ({ message }) => {
       ? reactions.map((r) => r.emoji === emoji ? { ...r, count: reacted ? r.count + 1 : Math.max(0, r.count - 1), reacted } : r)
       : [...reactions, { emoji, count: 1, reacted: true }];
 
-    dispatch({ type: 'UPDATE_MESSAGE', payload: { id: message.id, updates: { reactions: updated.filter((r) => r.count > 0) } } });
+    dispatch({ type: ChatActionType.UpdateMessage, payload: { id: message.id, updates: { reactions: updated.filter((r) => r.count > 0) } } });
     chatProps.callbacks?.onReaction?.(message.id, emoji, reacted);
     setShowPicker(false);
   };
@@ -313,20 +317,20 @@ const MessageReactions: React.FC<{ message: ChatMessage }> = ({ message }) => {
 // ─── Message Edit/Delete Actions ─────────────────────────────────
 
 const MessageActions: React.FC<{ message: ChatMessage }> = ({ message }) => {
-  const { dispatch, props: chatProps } = useChatContext();
+  const { dispatch, props: chatProps } = useChatConfig();
   const [editing, setEditing] = useState(false);
   const [editText, setEditText] = useState(message.text ?? '');
   const icons = chatProps.icons;
 
   const handleSaveEdit = () => {
     if (editText.trim()) {
-      dispatch({ type: 'UPDATE_MESSAGE', payload: { id: message.id, updates: { text: editText.trim(), metadata: { ...message.metadata, edited: true } } } });
+      dispatch({ type: ChatActionType.UpdateMessage, payload: { id: message.id, updates: { text: editText.trim(), metadata: { ...message.metadata, edited: true } } } });
     }
     setEditing(false);
   };
 
   const handleDelete = () => {
-    dispatch({ type: 'UPDATE_MESSAGE', payload: { id: message.id, updates: { text: undefined, metadata: { ...message.metadata, deleted: true } } } });
+    dispatch({ type: ChatActionType.UpdateMessage, payload: { id: message.id, updates: { text: undefined, metadata: { ...message.metadata, deleted: true } } } });
   };
 
   if (editing) {

@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import type { FileUploadConfig } from '../types/config';
 import { AttachmentIcon, RemoveIcon, FileIcon, ImageIcon } from './icons';
-import { useChatContext } from '../context/ChatContext';
+import { useChatConfig } from '../context/ChatContext';
 
 interface FileUploadButtonProps {
   config: FileUploadConfig;
@@ -18,7 +18,7 @@ export const FileUploadButton: React.FC<FileUploadButtonProps> = ({
   onRemoveFile,
   primaryColor,
 }) => {
-  const { props: chatProps } = useChatContext();
+  const { props: chatProps } = useChatConfig();
   const icons = chatProps.icons;
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -129,7 +129,7 @@ interface FilePreviewChipProps {
 }
 
 const FilePreviewChip: React.FC<FilePreviewChipProps> = ({ file, onRemove, primaryColor }) => {
-  const { props: chatProps } = useChatContext();
+  const { props: chatProps } = useChatConfig();
   const icons = chatProps.icons;
   const isImage = file.type.startsWith('image/');
 

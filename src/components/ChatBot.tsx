@@ -1,6 +1,6 @@
-import React, { useReducer, useEffect, useRef, useCallback, useState, useMemo } from 'react';
+import React, { useReducer, useEffect, useLayoutEffect, useRef, useCallback, useState, useMemo } from 'react';
 import type { ChatBotProps, StepComponentProps } from '../types';
-import { ChatContext, chatReducer, initialState } from '../context/ChatContext';
+import { ChatContext, ChatConfigContext, ChatActionType, chatReducer, initialState } from '../context/ChatContext';
 import { resolveTheme, buildStyles, buildCSSVariables, motion } from '../styles/theme';
 import { Launcher } from './Launcher';
 import { LauncherNotification } from './LauncherNotification';
@@ -103,6 +103,9 @@ function ensureGlobalStyles() {
   globalStyleInjected = true;
 }
 
+// useLayoutEffect warns during SSR; fall back to useEffect on the server.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 export function ChatBot<
   TC extends Record<string, React.ComponentType<StepComponentProps>> = Record<string, React.ComponentType<StepComponentProps>>,
 >(props: ChatBotProps<TC>) {
@@ -113,54 +116,64 @@ export function ChatBot<
   // With mode:'auto' this follows the OS setting and updates live. Pinning the
   // resolved mode here means every child resolves the same way this render.
   const colorMode = useColorScheme(props.theme?.mode);
-  const theme = resolveTheme(
-    props.theme?.mode === 'auto' ? { ...props.theme, mode: colorMode } : props.theme,
+  const theme = useMemo(
+    () => resolveTheme(props.theme?.mode === 'auto' ? { ...props.theme, mode: colorMode } : props.theme),
+    [props.theme, colorMode],
   );
-  const baseStyles = buildStyles(theme, props.style);
-  const cssVars = buildCSSVariables(theme);
+  const baseStyles = useMemo(() => buildStyles(theme, props.style), [theme, props.style]);
+  const cssVars = useMemo(() => buildCSSVariables(theme), [theme]);
   const position = props.position ?? 'bottom-right';
   const showLauncher = props.showLauncher !== false;
   const pluginManagerRef = useRef<PluginManager | null>(null);
+  const [pluginManager, setPluginManager] = useState<PluginManager | null>(null);
 
   // Use refs so plugin context always reads fresh state
   const stateRef = useRef(state);
   stateRef.current = state;
+  const pluginsRef = useRef(props.plugins);
+  pluginsRef.current = props.plugins;
 
   // Inject global styles once
   useEffect(() => {
     ensureGlobalStyles();
   }, []);
 
-  // Initialize plugins
-  useEffect(() => {
-    if (props.plugins && props.plugins.length > 0) {
+  const pluginKey = props.plugins?.map((p) => p.name).join('|') ?? '';
+
+  // Initialize plugins — a layout effect, so the manager exists before the flow auto-starts
+  useIsomorphicLayoutEffect(() => {
+    const plugins = pluginsRef.current;
+    if (plugins && plugins.length > 0) {
       const pm = new PluginManager();
-      pm.register(props.plugins);
+      pm.register(plugins);
       pm.setContext({
         sendMessage: (text) => {
           dispatch({
-            type: 'ADD_MESSAGE',
+            type: ChatActionType.AddMessage,
             payload: { id: uid(), sender: 'user', text, timestamp: Date.now() },
           });
         },
         addBotMessage: (text) => {
           dispatch({
-            type: 'ADD_MESSAGE',
+            type: ChatActionType.AddMessage,
             payload: { id: uid(), sender: 'bot', text, timestamp: Date.now() },
           });
         },
         getMessages: () => stateRef.current.messages,
         getData: () => stateRef.current.collectedData,
-        setData: (key, value) => dispatch({ type: 'SET_DATA', payload: { [key]: value } }),
+        setData: (key, value) => dispatch({ type: ChatActionType.SetData, payload: { [key]: value } }),
       });
-      pm.init();
+      void pm.init();
       pluginManagerRef.current = pm;
+      setPluginManager(pm);
 
       return () => {
-        pm.destroy();
+        void pm.destroy();
+        if (pluginManagerRef.current === pm) pluginManagerRef.current = null;
+        setPluginManager(null);
       };
     }
-  }, [props.plugins]);
+  }, [pluginKey]);
 
   // Unread badge: incoming messages that landed while the window was closed.
   const [unreadCount, setUnreadCount] = useState(0);
@@ -171,6 +184,9 @@ export function ChatBot<
       seenCountRef.current = state.messages.length;
       setUnreadCount(0);
       return;
+    }
+    if (seenCountRef.current > state.messages.length) {
+      seenCountRef.current = state.messages.length;
     }
     const incoming = state.messages
       .slice(seenCountRef.current)
@@ -212,7 +228,8 @@ export function ChatBot<
 
   const handleToggle = useCallback(() => {
     const willOpen = !state.isOpen;
-    dispatch({ type: 'TOGGLE_OPEN' });
+    dispatch({ type: ChatActionType.ToggleOpen });
+    pluginManagerRef.current?.emitEvent(willOpen ? 'open' : 'close');
     if (willOpen) props.callbacks?.onOpen?.();
     else props.callbacks?.onClose?.();
   }, [state.isOpen, props.callbacks]);
@@ -253,12 +270,16 @@ export function ChatBot<
 
   // Reverse the panel animation on the way out. Doing it here keeps the
   // exit purely presentational — ChatWindow needs no extra prop.
-  const styles = closing
-    ? {
-        ...baseStyles,
-        window: { ...baseStyles.window, animation: `cb-window-exit ${motion.panel} forwards` },
-      }
-    : baseStyles;
+  const styles = useMemo(
+    () =>
+      closing
+        ? {
+            ...baseStyles,
+            window: { ...baseStyles.window, animation: `cb-window-exit ${motion.panel} forwards` },
+          }
+        : baseStyles,
+    [closing, baseStyles],
+  );
 
   // Children (ChatHeader, ChatInput, …) resolve the theme from context. Pin
   // just the mode so they can't read matchMedia independently and disagree.
@@ -270,42 +291,59 @@ export function ChatBot<
     [props, colorMode],
   );
 
+  const configValue = useMemo(
+    () => ({
+      dispatch,
+      props: contextProps as unknown as ChatBotProps,
+      pluginManager,
+      pluginManagerRef,
+    }),
+    [contextProps, pluginManager],
+  );
+  const contextValue = useMemo(() => ({ ...configValue, state }), [configValue, state]);
+  const rootStyle = useMemo(
+    () => ({ ...styles.root, ...(cssVars as React.CSSProperties) }),
+    [styles.root, cssVars],
+  );
+
   // Headless mode — no UI rendered, only engine/plugins run
   if (props.headless) return null;
 
   return (
-    <ChatContext.Provider value={{ state, dispatch, props: contextProps as unknown as ChatBotProps, pluginManager: pluginManagerRef.current }}>
-      <div style={{ ...styles.root, ...cssVars as React.CSSProperties }} className={props.className}>
-        <ChatWindow styles={styles} position={position} zIndex={props.zIndex} hidden={!state.isOpen && !closing} />
-        {notifEnabled && showNotif && !state.isOpen && (() => {
-          const slot = props.customizeChat?.launcherNotification?.component;
-          const slotProps = {
-            config: notifCfg!,
-            onClick: openFromNotif,
-            onDismiss: dismissNotif,
-            isDark: theme.mode === 'dark',
-            primaryColor: theme.primaryColor,
-            position,
-          };
-          if (typeof slot === 'function') return slot(slotProps);
-          return slot ?? (
-            <LauncherNotification {...slotProps} zIndex={props.zIndex} />
-          );
-        })()}
-        {showLauncher && (
-          props.customizeChat?.launcher?.component
-            ?? <Launcher
-                onClick={handleToggle}
-                isOpen={state.isOpen}
-                position={position}
-                styles={styles}
-                icon={props.launcherIcon}
-                closeIcon={props.closeIcon}
-                zIndex={props.zIndex}
-                unreadCount={unreadCount}
-              />
-        )}
-      </div>
+    <ChatContext.Provider value={contextValue}>
+      <ChatConfigContext.Provider value={configValue}>
+        <div style={rootStyle} className={props.className}>
+          <ChatWindow styles={styles} position={position} zIndex={props.zIndex} hidden={!state.isOpen && !closing} />
+          {notifEnabled && showNotif && !state.isOpen && (() => {
+            const slot = props.customizeChat?.launcherNotification?.component;
+            const slotProps = {
+              config: notifCfg!,
+              onClick: openFromNotif,
+              onDismiss: dismissNotif,
+              isDark: theme.mode === 'dark',
+              primaryColor: theme.primaryColor,
+              position,
+            };
+            if (typeof slot === 'function') return slot(slotProps);
+            return slot ?? (
+              <LauncherNotification {...slotProps} zIndex={props.zIndex} />
+            );
+          })()}
+          {showLauncher && (
+            props.customizeChat?.launcher?.component
+              ?? <Launcher
+                  onClick={handleToggle}
+                  isOpen={state.isOpen}
+                  position={position}
+                  styles={styles}
+                  icon={props.launcherIcon}
+                  closeIcon={props.closeIcon}
+                  zIndex={props.zIndex}
+                  unreadCount={unreadCount}
+                />
+          )}
+        </div>
+      </ChatConfigContext.Provider>
     </ChatContext.Provider>
   );
 }

@@ -15,43 +15,63 @@ export interface ChatState {
   agentInfo: AgentInfo | null;
 }
 
+/** A const object, not a TS `enum`, so `dispatch({ type: 'ADD_MESSAGE' })` in consumer code still compiles. */
+export const ChatActionType = {
+  ToggleOpen: 'TOGGLE_OPEN',
+  SetOpen: 'SET_OPEN',
+  AddMessage: 'ADD_MESSAGE',
+  AddMessages: 'ADD_MESSAGES',
+  SetTyping: 'SET_TYPING',
+  DismissWelcome: 'DISMISS_WELCOME',
+  SetStep: 'SET_STEP',
+  SetData: 'SET_DATA',
+  SetLoggedIn: 'SET_LOGGED_IN',
+  ClearQuickReplies: 'CLEAR_QUICK_REPLIES',
+  ResetChat: 'RESET_CHAT',
+  UpdateMessage: 'UPDATE_MESSAGE',
+  SetLiveAgent: 'SET_LIVE_AGENT',
+  SetAgentInfo: 'SET_AGENT_INFO',
+} as const;
+
+export type ChatActionType = (typeof ChatActionType)[keyof typeof ChatActionType];
+
 export type ChatAction =
-  | { type: 'TOGGLE_OPEN' }
-  | { type: 'SET_OPEN'; payload: boolean }
-  | { type: 'ADD_MESSAGE'; payload: ChatMessage }
-  | { type: 'ADD_MESSAGES'; payload: ChatMessage[] }
-  | { type: 'SET_TYPING'; payload: boolean }
-  | { type: 'DISMISS_WELCOME' }
-  | { type: 'SET_STEP'; payload: string | null }
-  | { type: 'SET_DATA'; payload: Record<string, unknown> }
-  | { type: 'SET_LOGGED_IN'; payload: boolean }
-  | { type: 'CLEAR_QUICK_REPLIES' }
-  | { type: 'RESET_CHAT' }
-  | { type: 'UPDATE_MESSAGE'; payload: { id: string; updates: Partial<ChatMessage> } }
-  | { type: 'SET_LIVE_AGENT'; payload: boolean }
-  | { type: 'SET_AGENT_INFO'; payload: AgentInfo | null };
+  | { type: typeof ChatActionType.ToggleOpen }
+  | { type: typeof ChatActionType.SetOpen; payload: boolean }
+  | { type: typeof ChatActionType.AddMessage; payload: ChatMessage }
+  | { type: typeof ChatActionType.AddMessages; payload: ChatMessage[] }
+  | { type: typeof ChatActionType.SetTyping; payload: boolean }
+  | { type: typeof ChatActionType.DismissWelcome }
+  | { type: typeof ChatActionType.SetStep; payload: string | null }
+  | { type: typeof ChatActionType.SetData; payload: Record<string, unknown> }
+  | { type: typeof ChatActionType.SetLoggedIn; payload: boolean }
+  | { type: typeof ChatActionType.ClearQuickReplies }
+  | { type: typeof ChatActionType.ResetChat }
+  | { type: typeof ChatActionType.UpdateMessage; payload: { id: string; updates: Partial<ChatMessage> } }
+  | { type: typeof ChatActionType.SetLiveAgent; payload: boolean }
+  | { type: typeof ChatActionType.SetAgentInfo; payload: AgentInfo | null };
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
-    case 'TOGGLE_OPEN':
+    case ChatActionType.ToggleOpen:
       return { ...state, isOpen: !state.isOpen };
-    case 'SET_OPEN':
-      return { ...state, isOpen: action.payload };
-    case 'ADD_MESSAGE':
+    case ChatActionType.SetOpen:
+      return state.isOpen === action.payload ? state : { ...state, isOpen: action.payload };
+    case ChatActionType.AddMessage:
       return { ...state, messages: [...state.messages, action.payload] };
-    case 'ADD_MESSAGES':
+    case ChatActionType.AddMessages:
       return { ...state, messages: [...state.messages, ...action.payload] };
-    case 'SET_TYPING':
-      return { ...state, isTyping: action.payload };
-    case 'DISMISS_WELCOME':
+    case ChatActionType.SetTyping:
+      return state.isTyping === action.payload ? state : { ...state, isTyping: action.payload };
+    case ChatActionType.DismissWelcome:
       return { ...state, showWelcome: false };
-    case 'SET_STEP':
-      return { ...state, currentStepId: action.payload };
-    case 'SET_DATA':
+    case ChatActionType.SetStep:
+      return state.currentStepId === action.payload ? state : { ...state, currentStepId: action.payload };
+    case ChatActionType.SetData:
       return { ...state, collectedData: { ...state.collectedData, ...action.payload } };
-    case 'SET_LOGGED_IN':
+    case ChatActionType.SetLoggedIn:
       return { ...state, isLoggedIn: action.payload };
-    case 'CLEAR_QUICK_REPLIES': {
+    case ChatActionType.ClearQuickReplies: {
       // Only clear quick replies from the last message that has them
       let lastIdx = -1;
       for (let i = state.messages.length - 1; i >= 0; i--) {
@@ -62,7 +82,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       updated[lastIdx] = { ...updated[lastIdx], quickReplies: undefined };
       return { ...state, messages: updated };
     }
-    case 'RESET_CHAT':
+    case ChatActionType.ResetChat:
       return {
         ...state,
         messages: [],
@@ -70,16 +90,16 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         currentStepId: null,
         collectedData: {},
       };
-    case 'UPDATE_MESSAGE':
+    case ChatActionType.UpdateMessage:
       return {
         ...state,
         messages: state.messages.map((m) =>
           m.id === action.payload.id ? { ...m, ...action.payload.updates } : m,
         ),
       };
-    case 'SET_LIVE_AGENT':
-      return { ...state, isLiveAgent: action.payload };
-    case 'SET_AGENT_INFO':
+    case ChatActionType.SetLiveAgent:
+      return state.isLiveAgent === action.payload ? state : { ...state, isLiveAgent: action.payload };
+    case ChatActionType.SetAgentInfo:
       return { ...state, agentInfo: action.payload };
     default:
       return state;
@@ -108,6 +128,7 @@ interface ChatContextValue {
   dispatch: React.Dispatch<ChatAction>;
   props: ChatBotProps;
   pluginManager?: PluginManager | null;
+  pluginManagerRef?: React.MutableRefObject<PluginManager | null>;
 }
 
 export const ChatContext = createContext<ChatContextValue | null>(null);
@@ -115,5 +136,15 @@ export const ChatContext = createContext<ChatContextValue | null>(null);
 export function useChatContext(): ChatContextValue {
   const ctx = useContext(ChatContext);
   if (!ctx) throw new Error('useChatContext must be used within ChatProvider');
+  return ctx;
+}
+
+type ChatConfigValue = Omit<ChatContextValue, 'state'>;
+
+export const ChatConfigContext = createContext<ChatConfigValue | null>(null);
+
+export function useChatConfig(): ChatConfigValue {
+  const ctx = useContext(ChatConfigContext);
+  if (!ctx) throw new Error('useChatConfig must be used within ChatProvider');
   return ctx;
 }

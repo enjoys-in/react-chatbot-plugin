@@ -39,15 +39,18 @@ export function devtoolsPlugin(options?: {
     return div;
   };
 
+  const escapeHtml = (text: string) =>
+    text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
   const renderPanel = () => {
     if (!panel) return;
     panel.innerHTML = `
       <div style="font-size:13px;font-weight:bold;margin-bottom:8px;color:#6c5ce7;">🔧 ChatBot DevTools</div>
       <div style="margin-bottom:6px;"><b>Messages:</b> ${state.messages}</div>
-      <div style="margin-bottom:6px;"><b>Step:</b> ${state.currentStep ?? 'none'}</div>
-      <div style="margin-bottom:6px;"><b>Data:</b><pre style="margin:4px 0;white-space:pre-wrap;font-size:10px;">${JSON.stringify(state.data, null, 2)}</pre></div>
+      <div style="margin-bottom:6px;"><b>Step:</b> ${escapeHtml(state.currentStep ?? 'none')}</div>
+      <div style="margin-bottom:6px;"><b>Data:</b><pre style="margin:4px 0;white-space:pre-wrap;font-size:10px;">${escapeHtml(JSON.stringify(state.data, null, 2) ?? '')}</pre></div>
       <div><b>Recent Events (${state.events.length}):</b></div>
-      ${state.events.slice(-10).map(e => `<div style="color:#888;font-size:10px;">${e.type}</div>`).join('')}
+      ${state.events.slice(-10).map(e => `<div style="color:#888;font-size:10px;">${escapeHtml(e.type)}</div>`).join('')}
     `;
   };
 

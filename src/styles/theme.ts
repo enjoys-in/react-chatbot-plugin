@@ -143,14 +143,16 @@ export function resolveTheme(theme?: ChatTheme): Required<ChatTheme> {
 
   // A caller who sets a coloured `headerBg` but no `headerText` used to get
   // white ink for free. Keep that working by deriving ink from the surface.
-  if (theme?.headerBg && !theme.headerText) {
-    return { ...resolved, headerText: contrastInk(theme.headerBg, resolved.headerText) };
-  }
-  // Same courtesy for a custom user-bubble fill.
-  if (theme?.userBubbleBg && !theme.userBubbleText) {
-    return { ...resolved, userBubbleText: contrastInk(theme.userBubbleBg, resolved.userBubbleText) };
-  }
-  return resolved;
+  return {
+    ...resolved,
+    ...(theme?.headerBg && !theme.headerText
+      ? { headerText: contrastInk(theme.headerBg, resolved.headerText) }
+      : {}),
+    // Same courtesy for a custom user-bubble fill.
+    ...(theme?.userBubbleBg && !theme.userBubbleText
+      ? { userBubbleText: contrastInk(theme.userBubbleBg, resolved.userBubbleText) }
+      : {}),
+  };
 }
 
 // ─── Motion ──────────────────────────────────────────────────────

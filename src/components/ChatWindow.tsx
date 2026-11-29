@@ -10,11 +10,12 @@ import { ChatInput } from './ChatInput';
 import { Branding } from './Branding';
 import { BottomNav } from './BottomNav';
 import { useChat } from '../hooks/useChat';
-import { useChatContext } from '../context/ChatContext';
+import { ChatActionType, useChatContext } from '../context/ChatContext';
 import { resolveTheme } from '../styles/theme';
 import { uid } from '../utils/helpers';
-import type { MessageAttachment } from '../types/message';
 import type { HomeScreenContext } from '../types/home';
+
+const DEFAULT_HEADER_CONFIG = { title: 'Chat with us' };
 
 interface ChatWindowProps {
   styles: ChatStyles;
@@ -25,7 +26,7 @@ interface ChatWindowProps {
 
 export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex, hidden }) => {
   const { props, dispatch } = useChatContext();
-  const theme = resolveTheme(props.theme);
+  const theme = useMemo(() => resolveTheme(props.theme), [props.theme]);
   const isDark = theme.mode === 'dark';
   const {
     state,
@@ -38,6 +39,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
     restartSession,
     handleComponentComplete,
     processFlowStep,
+    sendTyping,
+    toAttachments,
   } = useChat();
 
   const posStyle: CSSProperties =
@@ -48,27 +51,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
   const handleSendWithFiles = useCallback(
     (text: string, files?: File[]) => {
       if (files && files.length > 0) {
-        const attachments: MessageAttachment[] = files.map((f) => ({
-          name: f.name,
-          url: URL.createObjectURL(f),
-          type: f.type,
-          size: f.size,
-        }));
+        const attachments = toAttachments(files);
         if (text) {
-          dispatch({
-            type: 'ADD_MESSAGE',
-            payload: {
-              id: uid(),
-              sender: 'user',
-              text,
-              timestamp: Date.now(),
-              attachments,
-            },
-          });
-          sendMessage(text);
+          sendMessage(text, { attachments });
         } else {
           dispatch({
-            type: 'ADD_MESSAGE',
+            type: ChatActionType.AddMessage,
             payload: {
               id: uid(),
               sender: 'user',
@@ -82,11 +70,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
         sendMessage(text);
       }
     },
-    [sendMessage, dispatch, props.callbacks],
+    [sendMessage, dispatch, toAttachments, props.callbacks],
   );
 
   // Resolve configs from customizeChat slots
-  const headerCfg = props.customizeChat?.header?.config ?? { title: 'Chat with us' };
+  const headerCfg = props.customizeChat?.header?.config ?? DEFAULT_HEADER_CONFIG;
   const brandingCfg = props.customizeChat?.branding?.config;
   const welcomeContent = props.customizeChat?.welcomeScreen?.content;
 
@@ -145,16 +133,21 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
 
   const [searchQuery, setSearchQuery] = useState('');
 
+  const backToHome = useCallback(() => changeTab(lastHomeTab), [changeTab, lastHomeTab]);
+
   // Render context handed to function-form header/input slots
-  const renderCtx = {
-    currentStepId: state.currentStepId,
-    isOpen: state.isOpen,
-    messages: state.messages,
-    collectedData: state.collectedData,
-    toggleChat,
-    restartSession,
-    sendMessage,
-  };
+  const renderCtx = useMemo(
+    () => ({
+      currentStepId: state.currentStepId,
+      isOpen: state.isOpen,
+      messages: state.messages,
+      collectedData: state.collectedData,
+      toggleChat,
+      restartSession,
+      sendMessage,
+    }),
+    [state.currentStepId, state.isOpen, state.messages, state.collectedData, toggleChat, restartSession, sendMessage],
+  );
 
   // Default header element
   const defaultHeader = (
@@ -179,6 +172,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
       enableEmoji={props.enableEmoji}
       fileUpload={props.fileUpload}
       onFileUpload={props.callbacks?.onFileUpload}
+      onTyping={state.isLiveAgent ? sendTyping : undefined}
     />
   );
 
@@ -235,7 +229,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
           logo={brandingCfg?.logo}
           logoWidth={brandingCfg?.logoWidth}
           onSearchChange={setSearchQuery}
-          onBack={() => changeTab(lastHomeTab)}
+          onBack={backToHome}
         />
       : headerEl;
 

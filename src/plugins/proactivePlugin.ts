@@ -23,7 +23,11 @@ export function proactivePlugin(options: {
   onTrigger?: (rule: ProactiveRule) => void;
 }): ChatPlugin {
   const showCounts = new Map<number, number>();
-  const timers: ReturnType<typeof setTimeout>[] = [];
+  const cleanups: Array<() => void> = [];
+  const listen = (target: Window | Document, evt: string, fn: EventListener, opts?: AddEventListenerOptions) => {
+    target.addEventListener(evt, fn, opts);
+    cleanups.push(() => target.removeEventListener(evt, fn, opts));
+  };
 
   return {
     name: 'proactive',
@@ -46,9 +50,11 @@ export function proactivePlugin(options: {
         if (typeof window === 'undefined') return;
 
         switch (rule.trigger) {
-          case 'pageLoad':
-            timers.push(setTimeout(fire, delay));
+          case 'pageLoad': {
+            const timer = setTimeout(fire, delay);
+            cleanups.push(() => clearTimeout(timer));
             break;
+          }
 
           case 'idle': {
             let idleTimer: ReturnType<typeof setTimeout>;
@@ -57,9 +63,10 @@ export function proactivePlugin(options: {
               idleTimer = setTimeout(fire, delay);
             };
             ['mousemove', 'keydown', 'scroll', 'touchstart'].forEach((evt) =>
-              document.addEventListener(evt, resetIdle, { passive: true }),
+              listen(document, evt, resetIdle, { passive: true }),
             );
             idleTimer = setTimeout(fire, delay);
+            cleanups.push(() => clearTimeout(idleTimer));
             break;
           }
 
@@ -68,15 +75,15 @@ export function proactivePlugin(options: {
               const scrollPercent = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
               if (scrollPercent >= 50) fire();
             };
-            window.addEventListener('scroll', handleScroll, { passive: true });
+            listen(window, 'scroll', handleScroll, { passive: true });
             break;
           }
 
           case 'exitIntent': {
-            const handleMouseLeave = (e: MouseEvent) => {
-              if (e.clientY <= 0) fire();
+            const handleMouseLeave = (e: Event) => {
+              if ((e as MouseEvent).clientY <= 0) fire();
             };
-            document.addEventListener('mouseleave', handleMouseLeave);
+            listen(document, 'mouseleave', handleMouseLeave);
             break;
           }
 
@@ -102,7 +109,8 @@ export function proactivePlugin(options: {
     },
 
     onDestroy() {
-      timers.forEach(clearTimeout);
+      cleanups.forEach((undo) => undo());
+      cleanups.length = 0;
     },
   };
 }

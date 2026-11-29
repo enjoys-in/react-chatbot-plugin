@@ -1,8 +1,8 @@
-import { useCallback, useRef, useEffect } from 'react';
-import { useChatContext } from '../context/ChatContext';
+import { useCallback, useRef, useEffect, useMemo } from 'react';
+import { ChatActionType, useChatContext } from '../context/ChatContext';
 import { FlowEngine } from '../engine/FlowEngine';
 import { uid, delay, filesFromValue, formatFieldValue } from '../utils/helpers';
-import type { ChatMessage, MessageAttachment } from '../types';
+import type { ChatMessage, MessageAttachment, FlowConfig } from '../types';
 import type { FlowActionResult, ActionContext, KeywordRoute } from '../types/config';
 import type { FlowStepInput, FlowMiddleware } from '../types/flow';
 import { useLiveAgent } from './useLiveAgent';
@@ -86,8 +86,17 @@ function validateInput(text: string, input: FlowStepInput): { valid: boolean; va
   return { valid: true, value };
 }
 
+function flowSignature(flow: FlowConfig | undefined): unknown {
+  if (!flow) return undefined;
+  try {
+    return JSON.stringify(flow);
+  } catch {
+    return flow; // not serialisable — fall back to reference identity
+  }
+}
+
 export function useChat() {
-  const { state, dispatch, props, pluginManager } = useChatContext();
+  const { state, dispatch, props, pluginManager, pluginManagerRef } = useChatContext();
   const flowRef = useRef<FlowEngine | null>(null);
   const flowStartedRef = useRef(false);
 
@@ -97,6 +106,21 @@ export function useChat() {
   const propsRef = useRef(props);
   propsRef.current = props;
 
+  const localPluginsRef = useRef(pluginManager ?? null);
+  localPluginsRef.current = pluginManager ?? null;
+  const pluginsRef = pluginManagerRef ?? localPluginsRef;
+
+  const runIdRef = useRef(0);
+  const cancelPendingSteps = () => { runIdRef.current += 1; };
+  const isStale = (runId: number) => runId !== runIdRef.current;
+
+  const objectUrlsRef = useRef<string[]>([]);
+  const revokeObjectUrls = () => {
+    objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    objectUrlsRef.current = [];
+  };
+  useEffect(() => () => revokeObjectUrls(), []);
+
   // Live agent hook
   const { sendLiveMessage, sendTyping, requestTransfer } = useLiveAgent({
     config: props.liveAgent,
@@ -105,16 +129,44 @@ export function useChat() {
   });
 
   // Initialize flow engine
+  const flowKey = useMemo(() => flowSignature(props.flow), [props.flow]);
   useEffect(() => {
-    if (props.flow) {
-      flowRef.current = new FlowEngine(props.flow);
+    const flow = propsRef.current.flow;
+    if (flow) {
+      cancelPendingSteps();
+      flowRef.current = new FlowEngine(flow);
       flowStartedRef.current = false;
     }
-  }, [props.flow]);
+  }, [flowKey]);
+
+  const toAttachments = useCallback((files: File[], label?: string): MessageAttachment[] => (
+    files.map((file) => {
+      const url = URL.createObjectURL(file);
+      objectUrlsRef.current.push(url);
+      return { name: file.name, url, type: file.type, size: file.size, label };
+    })
+  ), []);
+
+  const setFlowData = useCallback(
+    (key: string, value: unknown) => {
+      flowRef.current?.setData(key, value);
+      dispatch({ type: ChatActionType.SetData, payload: { [key]: value } });
+    },
+    [dispatch],
+  );
+
+  const markMessage = useCallback(
+    (id: string, flags: Record<string, unknown>) => {
+      const msg = stateRef.current.messages.find((m) => m.id === id);
+      dispatch({ type: ChatActionType.UpdateMessage, payload: { id, updates: { metadata: { ...msg?.metadata, ...flags } } } });
+    },
+    [dispatch],
+  );
 
   const addBotMessage = useCallback(
     async (text: string, extras?: Partial<ChatMessage>) => {
-      dispatch({ type: 'SET_TYPING', payload: true });
+      const runId = runIdRef.current;
+      dispatch({ type: ChatActionType.SetTyping, payload: true });
       await delay(400);
       const msg: ChatMessage = {
         id: uid(),
@@ -124,18 +176,20 @@ export function useChat() {
         ...extras,
       };
       // Let plugins see bot messages too
-      const finalMsg = pluginManager ? await pluginManager.onMessage(msg) : msg;
-      dispatch({ type: 'SET_TYPING', payload: false });
-      dispatch({ type: 'ADD_MESSAGE', payload: finalMsg });
+      const plugins = pluginsRef.current;
+      const finalMsg = plugins ? await plugins.onMessage(msg) : msg;
+      if (isStale(runId)) return;
+      dispatch({ type: ChatActionType.SetTyping, payload: false });
+      dispatch({ type: ChatActionType.AddMessage, payload: finalMsg });
       propsRef.current.callbacks?.onMessageReceive?.(finalMsg);
     },
-    [dispatch, pluginManager],
+    [dispatch],
   );
 
   const addSystemMessage = useCallback(
     (text: string) => {
       dispatch({
-        type: 'ADD_MESSAGE',
+        type: ChatActionType.AddMessage,
         payload: { id: uid(), sender: 'system', text, timestamp: Date.now() },
       });
     },
@@ -143,12 +197,12 @@ export function useChat() {
   );
 
   // Use a ref so processFlowStep can call itself recursively without stale closure
-  const processFlowStepRef = useRef<(stepId: string) => Promise<void>>(async () => {});
+  const processFlowStepRef = useRef<(stepId: string, runId: number) => Promise<void>>(async () => {});
   // `sendMessage` is defined further down; commands reach it through this ref.
-  const sendMessageRef = useRef<(text: string) => Promise<void>>(async () => {});
-  processFlowStepRef.current = async (stepId: string) => {
+  const sendMessageRef = useRef<(text: string, extras?: Partial<ChatMessage>) => Promise<void>>(async () => {});
+  processFlowStepRef.current = async (stepId: string, runId: number) => {
     const engine = flowRef.current;
-    if (!engine) return;
+    if (!engine || isStale(runId)) return;
 
     const step = engine.getStep(stepId);
     if (!step) return;
@@ -157,7 +211,7 @@ export function useChat() {
     if (!engine.isStepVisible(step)) {
       const nextId = engine.resolveNext(step);
       if (nextId) {
-        await processFlowStepRef.current(nextId);
+        await processFlowStepRef.current(nextId, runId);
       }
       return;
     }
@@ -174,7 +228,7 @@ export function useChat() {
             next: s.next ?? step.onSubFlowComplete,
           });
         });
-        await processFlowStepRef.current(step.subFlow.startStep);
+        await processFlowStepRef.current(step.subFlow.startStep, runId);
         return;
       }
     }
@@ -182,14 +236,20 @@ export function useChat() {
     // Track step history for /back navigation
     engine.pushHistory(stepId);
 
-    dispatch({ type: 'SET_STEP', payload: stepId });
-    pluginManager?.emitEvent('stepChange', { stepId });
-    dispatch({ type: 'SET_TYPING', payload: true });
+    const plugins = pluginsRef.current;
+    dispatch({ type: ChatActionType.SetStep, payload: stepId });
+    plugins?.emitEvent('stepChange', { stepId });
+    dispatch({ type: ChatActionType.SetTyping, payload: true });
     await delay(step.delay ?? 500);
+    if (isStale(runId)) return;
 
-    const messages = engine.buildMessages(step);
-    dispatch({ type: 'SET_TYPING', payload: false });
-    dispatch({ type: 'ADD_MESSAGES', payload: messages });
+    const messages: ChatMessage[] = [];
+    for (const m of engine.buildMessages(step)) {
+      messages.push(plugins ? await plugins.onMessage(m) : m);
+    }
+    if (isStale(runId)) return;
+    dispatch({ type: ChatActionType.SetTyping, payload: false });
+    dispatch({ type: ChatActionType.AddMessages, payload: messages });
 
     messages.forEach((m) => propsRef.current.callbacks?.onMessageReceive?.(m));
 
@@ -200,7 +260,7 @@ export function useChat() {
         const statusMsgId = uid();
         // Show loading/status message
         dispatch({
-          type: 'ADD_MESSAGE',
+          type: ChatActionType.AddMessage,
           payload: {
             id: statusMsgId,
             sender: 'bot',
@@ -211,18 +271,12 @@ export function useChat() {
 
         const ctx: ActionContext = {
           updateMessage: (text: string) => {
-            dispatch({ type: 'UPDATE_MESSAGE', payload: { id: statusMsgId, updates: { text } } });
+            dispatch({ type: ChatActionType.UpdateMessage, payload: { id: statusMsgId, updates: { text } } });
           },
         };
 
         try {
           const result = await handler(engine.getData(), ctx);
-
-          // Merge result data into collected data
-          if (result.data) {
-            engine.mergeData(result.data);
-            dispatch({ type: 'SET_DATA', payload: result.data });
-          }
 
           // Update status message with final text
           const finalMsg =
@@ -230,22 +284,29 @@ export function useChat() {
             (result.status === 'success'
               ? (step.asyncAction.successMessage ?? 'Done!')
               : (step.asyncAction.errorMessage ?? 'Something went wrong.'));
-          dispatch({ type: 'UPDATE_MESSAGE', payload: { id: statusMsgId, updates: { text: finalMsg } } });
+          dispatch({ type: ChatActionType.UpdateMessage, payload: { id: statusMsgId, updates: { text: finalMsg } } });
+          if (isStale(runId)) return;
+
+          // Merge result data into collected data
+          if (result.data) {
+            engine.mergeData(result.data);
+            dispatch({ type: ChatActionType.SetData, payload: result.data });
+          }
 
           // Route based on result
           const nextStepId = resolveAsyncRoute(step, result);
           if (nextStepId) {
             await delay(600);
-            processFlowStepRef.current(nextStepId);
+            processFlowStepRef.current(nextStepId, runId);
           }
         } catch {
           dispatch({
-            type: 'UPDATE_MESSAGE',
+            type: ChatActionType.UpdateMessage,
             payload: { id: statusMsgId, updates: { text: step.asyncAction.errorMessage ?? '❌ Something went wrong.' } },
           });
           if (step.asyncAction.onError) {
             await delay(600);
-            processFlowStepRef.current(step.asyncAction.onError);
+            processFlowStepRef.current(step.asyncAction.onError, runId);
           }
         }
         return; // async action handles routing — don't auto-advance
@@ -260,7 +321,7 @@ export function useChat() {
     // Auto-advance if no user input required
     if (!step.quickReplies && !step.form && !step.input && step.next) {
       await delay(300);
-      processFlowStepRef.current(step.next);
+      processFlowStepRef.current(step.next, runId);
     }
   };
 
@@ -286,10 +347,17 @@ export function useChat() {
       // effect doesn't also inject the root step on top (e.g. a home-screen
       // action that jumps straight to a step).
       flowStartedRef.current = true;
-      return processFlowStepRef.current(stepId);
+      return processFlowStepRef.current(stepId, runIdRef.current);
     },
     [],
   );
+
+  const endFlow = useCallback(() => {
+    const data = flowRef.current?.getData() ?? {};
+    pluginsRef.current?.emitEvent('flowEnd', data);
+    propsRef.current.callbacks?.onFlowEnd?.(data);
+    dispatch({ type: ChatActionType.SetStep, payload: null });
+  }, [dispatch]);
 
   /** Go back to the previous step */
   const goBack = useCallback(() => {
@@ -298,7 +366,8 @@ export function useChat() {
       addSystemMessage('There is no previous step to go back to.');
       return;
     }
-    dispatch({ type: 'CLEAR_QUICK_REPLIES' });
+    cancelPendingSteps();
+    dispatch({ type: ChatActionType.ClearQuickReplies });
     const prevStepId = engine.popHistory();
     if (prevStepId) {
       processFlowStep(prevStepId);
@@ -309,12 +378,14 @@ export function useChat() {
 
   /** Restart the entire conversation */
   const restartSession = useCallback(() => {
+    cancelPendingSteps();
     const engine = flowRef.current;
     if (engine) {
       engine.reset();
     }
     flowStartedRef.current = false;
-    dispatch({ type: 'RESET_CHAT' });
+    dispatch({ type: ChatActionType.ResetChat });
+    revokeObjectUrls();
     // Re-start the flow after reset
     if (engine) {
       flowStartedRef.current = true;
@@ -328,9 +399,12 @@ export function useChat() {
     const parsed = parseCommand(text);
     if (!parsed) return false;
 
-    const { name, args } = parsed;
+    const { args } = parsed;
     const commands = resolveCommands(propsRef.current.slashCommands);
-    const match = commands.find((c) => c.name === name);
+    const match =
+      commands.find((c) => c.name === parsed.name)
+      ?? commands.find((c) => c.aliases?.some((a) => a.toLowerCase() === parsed.name));
+    const name = match?.name ?? parsed.name;
 
     // A custom handler wins, including for a name that shadows a built-in.
     if (match?.handler) {
@@ -374,10 +448,17 @@ export function useChat() {
 
   /** Handle completion from a custom component rendered in a step */
   const handleComponentComplete = useCallback(
-    (result?: FlowActionResult) => {
+    (result?: FlowActionResult, messageId?: string) => {
       const engine = flowRef.current;
       const currentStepId = stateRef.current.currentStepId;
       if (!engine || !currentStepId) return;
+
+      if (messageId) {
+        const meta = stateRef.current.messages.find((m) => m.id === messageId)?.metadata;
+        if (meta?.completed) return;
+        if (meta?.stepId && meta.stepId !== currentStepId) return;
+        markMessage(messageId, { completed: true });
+      }
 
       const step = engine.getStep(currentStepId);
       if (!step) return;
@@ -385,13 +466,13 @@ export function useChat() {
       // Merge result data
       if (result?.data) {
         engine.mergeData(result.data);
-        dispatch({ type: 'SET_DATA', payload: result.data });
+        dispatch({ type: ChatActionType.SetData, payload: result.data });
       }
 
       // Show optional message
       if (result?.message) {
         dispatch({
-          type: 'ADD_MESSAGE',
+          type: ChatActionType.AddMessage,
           payload: { id: uid(), sender: 'bot', text: result.message, timestamp: Date.now() },
         });
       }
@@ -401,24 +482,30 @@ export function useChat() {
       if (nextStepId) {
         processFlowStep(nextStepId);
       } else {
-        pluginManager?.emitEvent('flowEnd', engine.getData());
-        propsRef.current.callbacks?.onFlowEnd?.(engine.getData());
-        dispatch({ type: 'SET_STEP', payload: null });
+        endFlow();
       }
     },
-    [dispatch, processFlowStep, pluginManager],
+    [dispatch, processFlowStep, markMessage, endFlow],
   );
 
   const sendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, extras?: Partial<ChatMessage>) => {
       // Check for slash commands first
-      if (handleCommandRef.current(text)) return;
+      if (parseCommand(text)) {
+        if (extras?.attachments?.length) {
+          dispatch({ type: ChatActionType.AddMessage, payload: { id: uid(), sender: 'user', text, timestamp: Date.now(), ...extras } });
+        }
+        handleCommandRef.current(text);
+        return;
+      }
 
+      const runId = runIdRef.current;
       const msg: ChatMessage = {
         id: uid(),
         sender: 'user',
         text,
         timestamp: Date.now(),
+        ...extras,
       };
 
       // Run middleware pipeline if configured
@@ -431,8 +518,9 @@ export function useChat() {
       }
 
       // Let plugins transform the message before dispatching
-      const finalMsg = pluginManager ? await pluginManager.onMessage(msg) : msg;
-      dispatch({ type: 'ADD_MESSAGE', payload: finalMsg });
+      const plugins = pluginsRef.current;
+      const finalMsg = plugins ? await plugins.onMessage(msg) : msg;
+      dispatch({ type: ChatActionType.AddMessage, payload: finalMsg });
       propsRef.current.callbacks?.onMessageSend?.(finalMsg);
       propsRef.current.callbacks?.onSubmit?.({ message: finalMsg.text });
 
@@ -458,15 +546,13 @@ export function useChat() {
           if (flowRef.current.stepExpectsQuickReply(step)) {
             const matched = flowRef.current.matchQuickReply(step, text);
             if (matched) {
-              dispatch({ type: 'CLEAR_QUICK_REPLIES' });
-              flowRef.current.setData(step.id, matched.value);
+              dispatch({ type: ChatActionType.ClearQuickReplies });
+              setFlowData(step.id, matched.value);
               const nextId = flowRef.current.resolveNext(step, matched.value);
               if (nextId) {
                 processFlowStep(nextId);
               } else {
-                pluginManager?.emitEvent('flowEnd', flowRef.current.getData());
-                propsRef.current.callbacks?.onFlowEnd?.(flowRef.current.getData());
-                dispatch({ type: 'SET_STEP', payload: null });
+                endFlow();
               }
             } else {
               addBotMessage(
@@ -483,27 +569,23 @@ export function useChat() {
               addBotMessage(result.error ?? 'Invalid input. Please try again.');
               return;
             }
-            flowRef.current.setData(step.id, result.value);
+            setFlowData(step.id, result.value);
             const nextId = flowRef.current.resolveNext(step, result.value);
             if (nextId) {
               processFlowStep(nextId);
             } else {
               addBotMessage("Thanks for your message! Our team will get back to you soon. \u{1F64C}");
-              pluginManager?.emitEvent('flowEnd', flowRef.current.getData());
-              propsRef.current.callbacks?.onFlowEnd?.(flowRef.current.getData());
-              dispatch({ type: 'SET_STEP', payload: null });
+              endFlow();
             }
           } else {
             // Normal text input step
-            flowRef.current.setData(step.id, text);
+            setFlowData(step.id, text);
             const nextId = flowRef.current.resolveNext(step, text);
             if (nextId) {
               processFlowStep(nextId);
             } else {
               addBotMessage("Thanks for your message! Our team will get back to you soon. \u{1F64C}");
-              pluginManager?.emitEvent('flowEnd', flowRef.current.getData());
-              propsRef.current.callbacks?.onFlowEnd?.(flowRef.current.getData());
-              dispatch({ type: 'SET_STEP', payload: null });
+              endFlow();
             }
           }
           return;
@@ -529,6 +611,7 @@ export function useChat() {
           // Jump to flow step if route specifies `next`
           if (match.next && flowRef.current) {
             if (typingMs > 0) await delay(typingMs);
+            if (isStale(runId)) return;
             processFlowStep(match.next);
             return;
           }
@@ -559,7 +642,7 @@ export function useChat() {
       // Nothing handled it — fire unhandled callback
       propsRef.current.callbacks?.onUnhandledMessage?.(text, { currentStepId });
     },
-    [dispatch, addBotMessage, processFlowStep, pluginManager],
+    [dispatch, addBotMessage, processFlowStep, sendLiveMessage, setFlowData, endFlow],
   );
   sendMessageRef.current = sendMessage;
 
@@ -573,18 +656,18 @@ export function useChat() {
   // Auto-start flow when all conditions are met
   useEffect(() => {
     if (
-      props.flow &&
+      flowKey !== undefined &&
       !state.showWelcome &&
       state.isLoggedIn &&
       !flowStartedRef.current
     ) {
       startFlow();
     }
-  }, [props.flow, state.showWelcome, state.isLoggedIn, startFlow]);
+  }, [flowKey, state.showWelcome, state.isLoggedIn, startFlow]);
 
   const handleQuickReply = useCallback(
     async (value: string, label: string) => {
-      dispatch({ type: 'CLEAR_QUICK_REPLIES' });
+      dispatch({ type: ChatActionType.ClearQuickReplies });
       // Add user message
       const msg: ChatMessage = {
         id: uid(),
@@ -592,9 +675,10 @@ export function useChat() {
         text: label,
         timestamp: Date.now(),
       };
-      dispatch({ type: 'ADD_MESSAGE', payload: msg });
-      await pluginManager?.onMessage(msg);
-      pluginManager?.emitEvent('quickReply', { value, label });
+      const plugins = pluginsRef.current;
+      const finalMsg = plugins ? await plugins.onMessage(msg) : msg;
+      dispatch({ type: ChatActionType.AddMessage, payload: finalMsg });
+      plugins?.emitEvent('quickReply', { value, label });
       propsRef.current.callbacks?.onQuickReply?.(value, label);
 
       // Continue flow
@@ -602,24 +686,23 @@ export function useChat() {
       if (flowRef.current && currentStepId) {
         const step = flowRef.current.getStep(currentStepId);
         if (step) {
-          flowRef.current.setData(step.id, value);
+          setFlowData(step.id, value);
           const nextId = flowRef.current.resolveNext(step, value);
           if (nextId) {
             processFlowStep(nextId);
           } else {
-            pluginManager?.emitEvent('flowEnd', flowRef.current.getData());
-            propsRef.current.callbacks?.onFlowEnd?.(flowRef.current.getData());
-            dispatch({ type: 'SET_STEP', payload: null });
+            endFlow();
           }
         }
       }
     },
-    [dispatch, processFlowStep, pluginManager],
+    [dispatch, processFlowStep, setFlowData, endFlow],
   );
 
   const handleFormSubmit = useCallback(
-    async (formId: string, data: Record<string, unknown>) => {
-      dispatch({ type: 'SET_DATA', payload: data });
+    async (formId: string, data: Record<string, unknown>, messageId?: string) => {
+      if (messageId) markMessage(messageId, { submitted: true });
+      dispatch({ type: ChatActionType.SetData, payload: data });
       if (flowRef.current) {
         flowRef.current.mergeData(data);
       }
@@ -656,15 +739,7 @@ export function useChat() {
 
         const files = filesFromValue(v);
         if (files.length > 0) {
-          for (const file of files) {
-            attachments.push({
-              name: file.name,
-              url: URL.createObjectURL(file),
-              type: file.type,
-              size: file.size,
-              label: displayKey,
-            });
-          }
+          attachments.push(...toAttachments(files, displayKey));
           continue;
         }
 
@@ -680,9 +755,10 @@ export function useChat() {
         formData: data,
         timestamp: Date.now(),
       };
-      dispatch({ type: 'ADD_MESSAGE', payload: msg });
-      await pluginManager?.onMessage(msg);
-      await pluginManager?.onSubmit(data);
+      const plugins = pluginsRef.current;
+      const finalMsg = plugins ? await plugins.onMessage(msg) : msg;
+      dispatch({ type: ChatActionType.AddMessage, payload: finalMsg });
+      await plugins?.onSubmit(data);
 
       await propsRef.current.callbacks?.onFormSubmit?.(formId, data);
 
@@ -695,40 +771,39 @@ export function useChat() {
           if (nextId) {
             processFlowStep(nextId);
           } else {
-            pluginManager?.emitEvent('flowEnd', flowRef.current.getData());
-            propsRef.current.callbacks?.onFlowEnd?.(flowRef.current.getData());
-            dispatch({ type: 'SET_STEP', payload: null });
+            endFlow();
           }
         }
       }
     },
-    [dispatch, processFlowStep, pluginManager],
+    [dispatch, processFlowStep, markMessage, toAttachments, endFlow],
   );
 
   const handleLogin = useCallback(
     async (data: Record<string, unknown>) => {
-      await pluginManager?.onSubmit(data);
-      pluginManager?.emitEvent('login', data);
+      const plugins = pluginsRef.current;
+      await plugins?.onSubmit(data);
+      plugins?.emitEvent('login', data);
       await propsRef.current.callbacks?.onLogin?.(data);
-      dispatch({ type: 'SET_LOGGED_IN', payload: true });
+      dispatch({ type: ChatActionType.SetLoggedIn, payload: true });
     },
-    [dispatch, pluginManager],
+    [dispatch],
   );
 
   const toggleChat = useCallback(() => {
     const willOpen = !stateRef.current.isOpen;
-    dispatch({ type: 'TOGGLE_OPEN' });
+    dispatch({ type: ChatActionType.ToggleOpen });
     if (willOpen) {
-      pluginManager?.emitEvent('open');
+      pluginsRef.current?.emitEvent('open');
       propsRef.current.callbacks?.onOpen?.();
     } else {
-      pluginManager?.emitEvent('close');
+      pluginsRef.current?.emitEvent('close');
       propsRef.current.callbacks?.onClose?.();
     }
-  }, [dispatch, pluginManager]);
+  }, [dispatch]);
 
   const dismissWelcome = useCallback(() => {
-    dispatch({ type: 'DISMISS_WELCOME' });
+    dispatch({ type: ChatActionType.DismissWelcome });
   }, [dispatch]);
 
   return {
@@ -747,5 +822,6 @@ export function useChat() {
     handleComponentComplete,
     requestTransfer,
     sendTyping,
+    toAttachments,
   };
 }

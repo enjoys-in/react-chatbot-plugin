@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, memo } from 'react';
 import type { CSSProperties } from 'react';
 import type { HeaderConfig } from '../types';
 import type { ChatStyles as ThemeStyles } from '../styles/theme';
 import { contrastInk, headerInk, motion, neutrals, resolveTheme, typography } from '../styles/theme';
 import { CloseIcon, MinimizeIcon, RestartIcon, SearchIcon } from './icons';
-import { useChatContext } from '../context/ChatContext';
+import { useChatConfig } from '../context/ChatContext';
 
 interface ChatHeaderProps {
   config: HeaderConfig;
@@ -63,10 +63,10 @@ const GhostButton: React.FC<{
   );
 };
 
-export const ChatHeader: React.FC<ChatHeaderProps> = ({ config, styles, onClose, onRestart, logo, logoWidth, onSearchChange, onBack }) => {
-  const { props: chatProps } = useChatContext();
+export const ChatHeader = memo(function ChatHeader({ config, styles, onClose, onRestart, logo, logoWidth, onSearchChange, onBack }: ChatHeaderProps) {
+  const { props: chatProps } = useChatConfig();
   const icons = chatProps.icons;
-  const theme = resolveTheme(chatProps.theme);
+  const theme = useMemo(() => resolveTheme(chatProps.theme), [chatProps.theme]);
   const n = neutrals(theme.mode === 'dark');
   const hn = headerInk(theme);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -234,4 +234,4 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({ config, styles, onClose,
       )}
     </div>
   );
-};
+});

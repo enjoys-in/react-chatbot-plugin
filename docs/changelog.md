@@ -2,7 +2,7 @@
 
 All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
-> Entries below cover v1.0–v1.8 and v1.26–v1.27.3. For the versions in between, see the
+> Entries below cover v1.0–v1.8 and v1.26–v1.27.4. For the versions in between, see the
 > [Release History table](../README.md#release-history) in the README.
 
 ---
@@ -49,6 +49,66 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 - The demo hero's figures and the page's structured-data version are now derived
   from the library source at build time, so they can't drift again — the JSON-LD
   had been pinned at v1.5.1
+
+---
+
+## v1.27.4 — Bug Fixes & Re-render Performance
+
+### Fixes
+
+- **Inline props restarted everything on each parent re-render.** Passing
+  `flow={{...}}`, `plugins={[...]}` or `liveAgent={{...}}` inline rebuilt them on
+  every render of the host app: the flow restarted (duplicate greeting, lost
+  answers), plugins were destroyed and re-initialised, and the live-agent session
+  reconnected and restored its saved history again. Now:
+  - the flow is rebuilt only when its content changes
+  - plugins re-initialise only when the set of plugin names changes
+  - live agent reconnects only when the socket, session or events change
+- **Plugins missed the first step.** The plugin manager now exists before the
+  flow auto-starts, so the first `stepChange` reaches analytics and friends
+- **Text sent with files appeared twice.** It's now one message carrying both
+- **Submitted forms came back** after closing and reopening the chat, switching
+  tabs or searching. Forms and custom components remember that they're done, and
+  a component from an earlier step can no longer advance the current one
+- **`/restart` and `/back` didn't cancel in-flight steps**, so a delayed step
+  could add messages to the fresh conversation
+- **`/clear` and `/reset`** (aliases of `/restart`) answered "Unknown command"
+- **Opening from the launcher** now emits the plugin `open`/`close` events, like
+  the header's close button
+- **Plugins see every message.** Flow step messages, quick replies and form
+  summaries now go through `onMessage` before they're shown, so plugin
+  transforms apply. `typingPlugin` therefore also delays flow step messages
+- Quick-reply and text answers now reach `collectedData` (plugins' `getData()`,
+  the home screen's `ctx.data`)
+- Attachment object URLs are released on restart and unmount
+- Voice input and the typing timer stop when the composer unmounts
+- `proactivePlugin`, `campaignPlugin` and `offlinePlugin` remove their page
+  listeners on destroy; plugin teardown no longer undoes a replacement
+  manager's setup (visible under React StrictMode)
+- `showUserTyping` now notifies the live agent (throttled to one event per 2s)
+- Live-agent history is saved from current state, so messages arriving together
+  aren't lost
+- A theme with both `headerBg` and `userBubbleBg` derives ink for both
+- Typing a single letter no longer selects a quick reply
+- The unread badge counts correctly after a restart
+- `devtoolsPlugin` escapes visitor data before rendering it
+
+### Performance
+
+- Context values, theme and styles are memoised; bubbles, header, composer and
+  launcher read a config-only context, so a new message or the typing indicator
+  no longer re-renders all of them
+- Each message is memoised and caches its parsed markdown
+- Search filtering runs at lower priority, keeping the search box responsive
+- No-op state updates skip the re-render
+- Auto-scroll moves only the message list, never the host page
+
+### API
+
+All additions are optional:
+
+- `useChat().sendMessage(text, extras?)` and `useChat().toAttachments(files)`
+- `ChatInput` `onTyping` prop; `DynamicForm` `submitted` prop
 
 ---
 

@@ -20,6 +20,7 @@ export function campaignPlugin(options: {
 }): ChatPlugin {
   const timers = new TimerManager();
   const showCounts = new Map<number, number>();
+  const cleanups: Array<() => void> = [];
 
   return {
     name: 'campaign',
@@ -59,6 +60,7 @@ export function campaignPlugin(options: {
                 }
               };
               document.addEventListener('mouseleave', handler);
+              cleanups.push(() => document.removeEventListener('mouseleave', handler));
             }
             break;
 
@@ -72,6 +74,7 @@ export function campaignPlugin(options: {
                 }
               };
               window.addEventListener('scroll', handler, { passive: true });
+              cleanups.push(() => window.removeEventListener('scroll', handler));
             }
             break;
 
@@ -84,6 +87,8 @@ export function campaignPlugin(options: {
 
     onDestroy() {
       timers.destroy();
+      cleanups.forEach((undo) => undo());
+      cleanups.length = 0;
     },
   };
 }
