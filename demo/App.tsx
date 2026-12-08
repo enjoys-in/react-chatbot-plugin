@@ -5,13 +5,14 @@ import {
   CheckCircle, ArrowsClockwise, MapTrifold, XCircle, ShoppingCart, MagicWand, Key,
   PuzzlePiece, Palette, SlidersHorizontal, Plug, Headset, MarkdownLogo, Trophy,
   Package, NotePencil, Lightning, SquaresFour, Heart, GithubLogo, Phone, House,
-  ChatsCircle, CaretRight, BookOpen,
+  ChatsCircle, ChatCircleDots, CaretRight,
   type Icon, type IconProps,
 } from '@phosphor-icons/react';
 import { allDemos, categories } from './demos';
 import type { DemoConfig } from './demos';
 import { CodePanel } from './CodePanel';
 import { DocsPage, DOCS_INDEX } from './DocsPage';
+import { Hero } from './Hero';
 
 // ─── Hash routes: #/demo/<id>, #/docs/<slug>[/<anchor>] ───────────
 
@@ -41,11 +42,14 @@ function useRoute(): Route {
 
 const TopNav: React.FC<{ route: Route }> = ({ route }) => (
   <nav className="top-nav">
-    <a href="#/" className="top-nav__brand">@enjoys/react-chatbot-plugin</a>
+    <a href="#/" className="top-nav__brand">
+      <span className="top-nav__mark"><ChatCircleDots size={18} weight="fill" /></span>
+      @enjoys/react-chatbot-plugin
+    </a>
     <div className="top-nav__links">
       <a href="#/" className={route.kind !== Route.Docs ? 'active' : ''}>Demos</a>
       <a href={`#/docs/${DOCS_INDEX}`} className={route.kind === Route.Docs ? 'active' : ''}>Docs</a>
-      <a href="https://github.com/enjoys-in/react-chatbot-plugin" target="_blank" rel="noopener noreferrer">
+      <a className="top-nav__cta" href="https://github.com/enjoys-in/react-chatbot-plugin" target="_blank" rel="noopener noreferrer">
         <GithubLogo size={15} weight="fill" /> GitHub
       </a>
     </div>
@@ -156,10 +160,9 @@ export const App: React.FC = () => {
   return (
     <div className="app">
       <TopNav route={route} />
-      {/* Header */}
-      <header className="app-header">
-        {activeDemo ? (
-          <div className="app-header__inner app-header__inner--detail">
+      {activeDemo ? (
+        <header className="app-header">
+          <div className="app-header__inner">
             <button onClick={goBack} className="back-btn">← Back</button>
             <div>
               <h1 className="app-header__title">
@@ -169,67 +172,10 @@ export const App: React.FC = () => {
               <p className="app-header__subtitle">{activeDemo.description}</p>
             </div>
           </div>
-        ) : (
-          <div className="app-header__inner app-header__inner--hero">
-            <div className="hero-badge">
-              <GithubLogo size={14} weight="fill" />
-              v{__PKG_VERSION__} · MIT
-            </div>
-            <h1 className="app-header__title">
-              Conversational Chatbots,<br />Built for React
-            </h1>
-            <p className="app-header__subtitle">
-              Drop-in support chat driven by JSON flows — async actions, forms and conditional
-              branching, with {__PLUGIN_COUNT__} plugins and {__SLOT_COUNT__} override slots for
-              every piece of the UI. Flat, monochrome design that follows the OS in light, dark
-              or auto. Explore {allDemos.length} live demos below.
-            </p>
-            <div className="hero-chips">
-              {[
-                'JSON flows',
-                'Async actions',
-                `${__FIELD_TYPE_COUNT__} field types`,
-                'customizeChat',
-                'Light/dark/auto',
-                'Live agent',
-                'Voice calls',
-                'Slash commands',
-              ].map((cap) => (
-                <span key={cap} className="chip">{cap}</span>
-              ))}
-            </div>
-            <div className="hero-actions">
-              <a className="hero-btn hero-btn--primary" href={`#/docs/${DOCS_INDEX}`}>
-                <BookOpen size={16} /> Read the docs
-              </a>
-              <a className="hero-btn" href="#/docs/getting-started">Getting started</a>
-            </div>
-            <div className="hero-install">
-              <span className="prompt"><NpmIcon size={22} /></span>
-              <span>npm i</span>
-              <span className="pkg">@enjoys/react-chatbot-plugin</span>
-            </div>
-            <div className="hero-stats">
-              <div>
-                <div className="hero-stat__value">{__PLUGIN_COUNT__}</div>
-                <div className="hero-stat__label">Plugins</div>
-              </div>
-              <div>
-                <div className="hero-stat__value">{__SLOT_COUNT__}</div>
-                <div className="hero-stat__label">UI slots</div>
-              </div>
-              <div>
-                <div className="hero-stat__value">{allDemos.length}</div>
-                <div className="hero-stat__label">Demos</div>
-              </div>
-              <div>
-                <div className="hero-stat__value">{__DOC_COUNT__}</div>
-                <div className="hero-stat__label">Doc guides</div>
-              </div>
-            </div>
-          </div>
-        )}
-      </header>
+        </header>
+      ) : (
+        <Hero />
+      )}
 
       {/* Demo Grid */}
       {!activeDemo && (
