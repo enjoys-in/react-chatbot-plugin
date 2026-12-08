@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a prop, plugin or component
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The use case, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: A rough API sketch is welcome.

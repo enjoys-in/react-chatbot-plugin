@@ -1,0 +1,31 @@
+name: Bug report
+description: Something isn't working as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: A minimal `<ChatBot />` config or a CodeSandbox / StackBlitz link helps most.
+      render: tsx
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Package version
+      placeholder: e.g. 1.27.4
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: React version, framework and browser
+      placeholder: e.g. React 19, Next.js 15, Chrome 131

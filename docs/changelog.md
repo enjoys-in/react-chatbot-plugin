@@ -2,15 +2,25 @@
 
 All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
-> Entries below cover v1.0–v1.8 and v1.26–v1.27.4. For the versions in between, see the
-> [Release History table](../README.md#release-history) in the README.
+> Detailed entries cover v1.0–v1.8 and v1.26 onwards. Every version is summarised in the
+> [version overview](#version-overview) at the end.
 
 ---
 
 ## Unreleased
 
+### Fixes
+
+- `react` and `react-dom` are now peer dependencies only, so installs no longer
+  risk a second copy of React ("Invalid hook call").
+- Marked the package `sideEffects: false` so bundlers can drop unused plugins.
+
 ### Features
 
+- **`<VoiceCallCard />` and `createVoiceCall()`.** A home-screen call card: Start call,
+  Connecting/Ringing, then a live timer, waveforms for the visitor and the agent/IVR,
+  Mute, DTMF Keypad and End call. `voiceCallPlugin({ controller })` shares the same call,
+  so the chat still announces each stage.
 - **`navigation` prop — the messenger shell.** A persistent bottom tab bar turns
   the widget into a multi-screen panel instead of a single thread
   - `tabs[]` — `id`, `label`, `icon`, `activeIcon`, `badge` (a number for a
@@ -512,3 +522,42 @@ read from a live Messenger's computed styles, not estimated.
 - Theming via CSS variables and `primaryColor` prop.
 - TypeScript-first with full type exports.
 - FlowEngine with step navigation, data collection, and form handling.
+
+---
+
+## Version overview
+
+| Version | Features | Type | Description |
+|---------|----------|------|-------------|
+| **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
+| **v1.27.3** | Profanity Mask Fixes | Fix | Blocked messages no longer render empty; masks only the matched words, configurable via `mask` |
+| **v1.27.2** | Markdown Rendering Fixes | Fix | `markdownPlugin` no longer prints raw HTML tags; nested emphasis and horizontal rules fixed |
+| **v1.27.1** | File Upload Fixes | Fix | File names in form summaries (was `[object FileList]`), ellipsis + hover-full for long names |
+| **v1.27.0** | Slash Command Menu | Prop | Type `/` for an autocomplete palette; `slashCommands` for custom commands with args |
+| **v1.26.0** | Home Screen, Auto Colour Mode, UI Redesign | Prop + Theme | `homeScreen` with icon actions & component shells, `mode: 'auto'`, restyled UI with measured type scale and motion tokens |
+| **v1.25.0** | Proactive Launcher Notification | Slot | `customizeChat.launcherNotification` — delayed, fully-customizable popup above the launcher |
+| **v1.24.0** | Voice Calling (WebRTC) | Plugin | `voiceCallPlugin` — real browser calls via `@enjoys/voice-widget` |
+| **v1.23.0** | Badge, Poll, Payment, Booking, Location | Plugin | Unread badge, inline polls, payment gateway, calendar booking, GPS sharing |
+| **v1.22.0** | Summary, KB, Translation, Export, Code | Plugin | AI summary, FAQ search, auto-translate, transcript download, syntax highlight |
+| **v1.21.0** | Pin, Theme Toggle, Confetti, Priority, Whisper, Schedule | Plugin | Pin messages, dark/light toggle, celebrations, priority labels, agent whisper, delayed send |
+| **v1.20.0** | Headless Mode | Prop + Utility | `createHeadlessBot()` + `headless` prop — run engine without UI |
+| **v1.19.0** | Event Bus | Utility | `createEventBus()` standalone pub/sub utility |
+| **v1.18.0** | Middleware Pipeline | Prop | `middleware` prop — intercept/transform/block messages |
+| **v1.17.0** | Conditional Rendering, Flow Composition | Engine | `visibleIf` on steps + `subFlow` for reusable flows |
+| **v1.16.0** | Tags, Rating, Offline, Proactive, Persona | Plugin | 5 conversation plugins |
+| **v1.15.0** | Date/Time Picker | Prop (form field) | Native `date`, `time`, `datetime` form field types |
+| **v1.14.0** | Rich Cards / Carousels | Prop (message) | `CarouselCards` component + `cards` message field |
+| **v1.13.0** | Typing, Edit/Delete, Read Receipts | Prop | User typing indicator, message edit/delete, delivery status |
+| **v1.12.0** | Voice Input | Prop | Speech-to-text via Web Speech API |
+| **v1.11.0** | Message Search | Prop | Full-text search with header search bar |
+| **v1.10.0** | Message Reactions | Prop | Emoji reactions on messages |
+| **v1.9.0** | Live Agent | Prop + Plugin | WebSocket / Socket.IO real-time agent chat |
+| **v1.8.0** | Custom Icons | Prop | `icons` prop — override any built-in icon |
+| **v1.7.0** | Markdown Rendering | Prop | `markdown` prop — bold, italic, code, links, lists |
+| **v1.6.0** | Keywords & Fallback | Prop | Pattern matching, greeting detection, typing delay |
+| **v1.5.0** | Custom Form Fields | Prop | `renderFormField` prop — replace any form field renderer |
+| **v1.4.0** | customizeChat Slot Map | Prop | 9-slot UI customization system |
+| **v1.3.0** | Async Actions + Dynamic Routing | Prop | Step-entry API calls with status-based routing |
+| **v1.2.0** | File Upload + Emoji Picker | Prop | Drag & drop uploads, emoji selector |
+| **v1.1.0** | Plugin System | Architecture | 30 built-in plugins + custom plugin API |
+| **v1.0.0** | Initial Release | Core | Flow engine, forms, theming, slash commands |

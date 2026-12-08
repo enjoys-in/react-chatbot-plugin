@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/enjoys-in/react-chatbot-plugin/discussions
+    about: Ask how to do something or share an idea.
+  - name: Live demo
+    url: https://react-chatbot-plugin.vercel.app
+    about: Try every feature in the browser.

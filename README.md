@@ -3,17 +3,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/enjoys-in/react-chatbot-plugin">
-    <img src="https://opengraph.githubassets.com/1/enjoys-in/react-chatbot-plugin" alt="GitHub Social Preview" width="100%" />
-  </a>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/npm/v/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="npm version" />
-  <img src="https://img.shields.io/npm/dm/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="npm downloads" />
-  <img src="https://img.shields.io/bundlephobia/minzip/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="bundle size" />
-  <img src="https://img.shields.io/npm/l/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="license" />
-  <img src="https://img.shields.io/github/stars/enjoys-in/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="stars" />
+  <a href="https://www.npmjs.com/package/@enjoys/react-chatbot-plugin"><img src="https://img.shields.io/npm/v/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/@enjoys/react-chatbot-plugin"><img src="https://img.shields.io/npm/dm/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="npm downloads" /></a>
+  <a href="https://bundlephobia.com/package/@enjoys/react-chatbot-plugin"><img src="https://img.shields.io/bundlephobia/minzip/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="bundle size" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/npm/l/@enjoys/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="license" /></a>
+  <a href="https://github.com/enjoys-in/react-chatbot-plugin/stargazers"><img src="https://img.shields.io/github/stars/enjoys-in/react-chatbot-plugin?color=14161A&style=for-the-badge" alt="stars" /></a>
 </p>
 
 <h1 align="center">@enjoys/react-chatbot-plugin</h1>
@@ -34,7 +28,7 @@
 
 ---
 
-> **[Try the live demo →](https://react-chatbot-plugin.vercel.app)** 23 interactive demos: flows, forms, home screen, live agent and in-browser voice calls.
+> **[Try the live demo →](https://react-chatbot-plugin.vercel.app)** 24 interactive demos: flows, forms, home screen, live agent and in-browser voice calls.
 
 ## Why this one
 
@@ -43,6 +37,54 @@
 - **53 plugins share one small interface.** AI, webhooks, CRM, persistence, live agent and voice calling all plug in the same way, and writing your own is a single object.
 - **It's a full support widget, not just a bot.** You get a home screen, a messenger tab bar, live-agent handoff over WebSocket or Socket.IO, and browser voice calls. Each is optional.
 - **You pay no per-seat fees and it runs on your own stack.** It's MIT-licensed, so you can self-host it and theme it to match your product.
+
+## Installation
+
+```bash
+npm install @enjoys/react-chatbot-plugin
+# or
+yarn add @enjoys/react-chatbot-plugin
+# or
+pnpm add @enjoys/react-chatbot-plugin
+# or
+bun add @enjoys/react-chatbot-plugin
+```
+
+**Peer dependencies:** `react >= 18.0.0`, `react-dom >= 18.0.0`
+
+## Quick Start
+
+```tsx
+import { ChatBot } from '@enjoys/react-chatbot-plugin';
+import type { FlowConfig } from '@enjoys/react-chatbot-plugin';
+
+const flow: FlowConfig = {
+  startStep: 'greeting',
+  steps: [
+    {
+      id: 'greeting',
+      message: 'Hi! How can I help you?',
+      quickReplies: [
+        { label: 'Sales', value: 'sales', next: 'sales' },
+        { label: 'Support', value: 'support', next: 'support' },
+      ],
+    },
+    { id: 'sales', message: 'Our plans start at $29/month.' },
+    { id: 'support', message: 'Please describe your issue and we will get back to you.' },
+  ],
+};
+
+function App() {
+  return (
+    <ChatBot
+      flow={flow}
+      customizeChat={{
+        header: { config: { title: 'Acme Support', subtitle: 'Online', showRestart: true } },
+      }}
+    />
+  );
+}
+```
 
 ## Features
 
@@ -109,90 +151,15 @@
 
 ---
 
-## Release History
+## Recent Releases
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
 | **v1.27.3** | Profanity Mask Fixes | Fix | Blocked messages no longer render empty; masks only the matched words, configurable via `mask` |
 | **v1.27.2** | Markdown Rendering Fixes | Fix | `markdownPlugin` no longer prints raw HTML tags; nested emphasis and horizontal rules fixed |
-| **v1.27.1** | File Upload Fixes | Fix | File names in form summaries (was `[object FileList]`), ellipsis + hover-full for long names |
-| **v1.27.0** | Slash Command Menu | Prop | Type `/` for an autocomplete palette; `slashCommands` for custom commands with args |
-| **v1.26.0** | Home Screen, Auto Colour Mode, UI Redesign | Prop + Theme | `homeScreen` with icon actions & component shells, `mode: 'auto'`, restyled UI with measured type scale and motion tokens |
-| **v1.25.0** | Proactive Launcher Notification | Slot | `customizeChat.launcherNotification` — delayed, fully-customizable popup above the launcher |
-| **v1.24.0** | Voice Calling (WebRTC) | Plugin | `voiceCallPlugin` — real browser calls via `@enjoys/voice-widget` |
-| **v1.23.0** | Badge, Poll, Payment, Booking, Location | Plugin | Unread badge, inline polls, payment gateway, calendar booking, GPS sharing |
-| **v1.22.0** | Summary, KB, Translation, Export, Code | Plugin | AI summary, FAQ search, auto-translate, transcript download, syntax highlight |
-| **v1.21.0** | Pin, Theme Toggle, Confetti, Priority, Whisper, Schedule | Plugin | Pin messages, dark/light toggle, celebrations, priority labels, agent whisper, delayed send |
-| **v1.20.0** | Headless Mode | Prop + Utility | `createHeadlessBot()` + `headless` prop — run engine without UI |
-| **v1.19.0** | Event Bus | Utility | `createEventBus()` standalone pub/sub utility |
-| **v1.18.0** | Middleware Pipeline | Prop | `middleware` prop — intercept/transform/block messages |
-| **v1.17.0** | Conditional Rendering, Flow Composition | Engine | `visibleIf` on steps + `subFlow` for reusable flows |
-| **v1.16.0** | Tags, Rating, Offline, Proactive, Persona | Plugin | 5 conversation plugins |
-| **v1.15.0** | Date/Time Picker | Prop (form field) | Native `date`, `time`, `datetime` form field types |
-| **v1.14.0** | Rich Cards / Carousels | Prop (message) | `CarouselCards` component + `cards` message field |
-| **v1.13.0** | Typing, Edit/Delete, Read Receipts | Prop | User typing indicator, message edit/delete, delivery status |
-| **v1.12.0** | Voice Input | Prop | Speech-to-text via Web Speech API |
-| **v1.11.0** | Message Search | Prop | Full-text search with header search bar |
-| **v1.10.0** | Message Reactions | Prop | Emoji reactions on messages |
-| **v1.9.0** | Live Agent | Prop + Plugin | WebSocket / Socket.IO real-time agent chat |
-| **v1.8.0** | Custom Icons | Prop | `icons` prop — override any built-in icon |
-| **v1.7.0** | Markdown Rendering | Prop | `markdown` prop — bold, italic, code, links, lists |
-| **v1.6.0** | Keywords & Fallback | Prop | Pattern matching, greeting detection, typing delay |
-| **v1.5.0** | Custom Form Fields | Prop | `renderFormField` prop — replace any form field renderer |
-| **v1.4.0** | customizeChat Slot Map | Prop | 9-slot UI customization system |
-| **v1.3.0** | Async Actions + Dynamic Routing | Prop | Step-entry API calls with status-based routing |
-| **v1.2.0** | File Upload + Emoji Picker | Prop | Drag & drop uploads, emoji selector |
-| **v1.1.0** | Plugin System | Architecture | 30 built-in plugins + custom plugin API |
-| **v1.0.0** | Initial Release | Core | Flow engine, forms, theming, slash commands |
 
-## Installation
-
-```bash
-npm install @enjoys/react-chatbot-plugin
-# or
-yarn add @enjoys/react-chatbot-plugin
-# or
-pnpm add @enjoys/react-chatbot-plugin
-# or
-bun add @enjoys/react-chatbot-plugin
-```
-
-**Peer dependencies:** `react >= 18.0.0`, `react-dom >= 18.0.0`
-
-## Quick Start
-
-```tsx
-import { ChatBot } from '@enjoys/react-chatbot-plugin';
-import type { FlowConfig } from '@enjoys/react-chatbot-plugin';
-
-const flow: FlowConfig = {
-  startStep: 'greeting',
-  steps: [
-    {
-      id: 'greeting',
-      message: 'Hi! How can I help you?',
-      quickReplies: [
-        { label: 'Sales', value: 'sales', next: 'sales' },
-        { label: 'Support', value: 'support', next: 'support' },
-      ],
-    },
-    { id: 'sales', message: 'Our plans start at $29/month.' },
-    { id: 'support', message: 'Please describe your issue and we will get back to you.' },
-  ],
-};
-
-function App() {
-  return (
-    <ChatBot
-      flow={flow}
-      customizeChat={{
-        header: { config: { title: 'Acme Support', subtitle: 'Online', showRestart: true } },
-      }}
-    />
-  );
-}
-```
+Full history: [docs/changelog.md](./docs/changelog.md).
 
 ## Documentation
 
@@ -552,7 +519,7 @@ All internal components are exported for advanced use cases:
 
 **Theme utilities:** `resolveTheme`, `buildStyles`, `buildCSSVariables`, `typography`, `motion`, `neutrals`, `headerInk`, `contrastInk`, `inkLayers`, `resolveColorMode`, `prefersDarkScheme`, `onColorSchemeChange`
 
-**Built-in plugins (52):** `analyticsPlugin`, `webhookPlugin`, `persistencePlugin`, `loggerPlugin`, `crmPlugin`, `emailPlugin`, `syncPlugin`, `aiPlugin`, `intentPlugin`, `typingPlugin`, `autoReplyPlugin`, `validationPlugin`, `uploadPlugin`, `authPlugin`, `rateLimitPlugin`, `pushPlugin`, `soundPlugin`, `agentPlugin`, `transferPlugin`, `themePlugin`, `componentPlugin`, `leadPlugin`, `campaignPlugin`, `schedulerPlugin`, `reminderPlugin`, `i18nPlugin`, `debugPlugin`, `devtoolsPlugin`, `mediaPlugin`, `markdownPlugin`, `liveAgentPlugin`, `tagsPlugin`, `ratingPlugin`, `offlinePlugin`, `proactivePlugin`, `personaPlugin`, `pinPlugin`, `themeTogglePlugin`, `confettiPlugin`, `priorityPlugin`, `whisperPlugin`, `messageSchedulePlugin`, `notificationBadgePlugin`, `summaryPlugin`, `knowledgeBasePlugin`, `translationPlugin`, `transcriptExportPlugin`, `codeHighlightPlugin`, `pollPlugin`, `paymentPlugin`, `bookingPlugin`, `locationPlugin`, `voiceCallPlugin`
+**Built-in plugins (53):** `analyticsPlugin`, `webhookPlugin`, `persistencePlugin`, `loggerPlugin`, `crmPlugin`, `emailPlugin`, `syncPlugin`, `aiPlugin`, `intentPlugin`, `typingPlugin`, `autoReplyPlugin`, `validationPlugin`, `uploadPlugin`, `authPlugin`, `rateLimitPlugin`, `pushPlugin`, `soundPlugin`, `agentPlugin`, `transferPlugin`, `themePlugin`, `componentPlugin`, `leadPlugin`, `campaignPlugin`, `schedulerPlugin`, `reminderPlugin`, `i18nPlugin`, `debugPlugin`, `devtoolsPlugin`, `mediaPlugin`, `markdownPlugin`, `liveAgentPlugin`, `tagsPlugin`, `ratingPlugin`, `offlinePlugin`, `proactivePlugin`, `personaPlugin`, `pinPlugin`, `themeTogglePlugin`, `confettiPlugin`, `priorityPlugin`, `whisperPlugin`, `messageSchedulePlugin`, `notificationBadgePlugin`, `summaryPlugin`, `knowledgeBasePlugin`, `translationPlugin`, `transcriptExportPlugin`, `codeHighlightPlugin`, `pollPlugin`, `paymentPlugin`, `bookingPlugin`, `locationPlugin`, `voiceCallPlugin`
 
 ## Development
 
@@ -560,7 +527,7 @@ All internal components are exported for advanced use cases:
 # Install dependencies
 bun install
 
-# Run demo (23 interactive demos)
+# Run demo (24 interactive demos)
 bun run dev
 
 # Build library
@@ -569,13 +536,7 @@ bun run build
 
 ## Contributing
 
-Contributions are welcome! Please open an issue or submit a pull request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+Contributions are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup and guidelines, ask questions in [Discussions](https://github.com/enjoys-in/react-chatbot-plugin/discussions), and report security issues privately as described in [SECURITY.md](./SECURITY.md).
 
 ## License
 
