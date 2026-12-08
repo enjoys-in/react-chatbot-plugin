@@ -30,4 +30,6 @@ export interface ChatStyle {
   header?: CSSProperties;
   messageList?: CSSProperties;
   inputArea?: CSSProperties;
+  messageBot?: CSSProperties;
+  messageUser?: CSSProperties;
 }

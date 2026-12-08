@@ -383,25 +383,27 @@ export function buildStyles(
     botBubble: {
       background: theme.bubbleBg,
       color: theme.bubbleText,
-      padding: '12px 16px',
-      borderRadius: '20px',
+      padding: '8px 12px',
+      borderRadius: '16px',
       maxWidth: '78%',
       alignSelf: 'flex-start',
       wordBreak: 'break-word',
       whiteSpace: 'pre-wrap',
       ...typography.body,
+      ...overrides?.messageBot,
     } satisfies CSSProperties,
 
     userBubble: {
       background: theme.userBubbleBg,
       color: theme.userBubbleText,
-      padding: '12px 16px',
-      borderRadius: '20px',
+      padding: '8px 12px',
+      borderRadius: '16px',
       maxWidth: '78%',
       alignSelf: 'flex-end',
       wordBreak: 'break-word',
       whiteSpace: 'pre-wrap',
       ...typography.body,
+      ...overrides?.messageUser,
     } satisfies CSSProperties,
   };
 

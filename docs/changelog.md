@@ -24,6 +24,10 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 - `react` and `react-dom` are now peer dependencies only, so installs no longer
   risk a second copy of React ("Invalid hook call").
 - Marked the package `sideEffects: false` so bundlers can drop unused plugins.
+- Tighter message bubbles: padding `8px 12px` (was `12px 16px`) and a `16px` radius.
+  Restore the roomier look with `style={{ messageBot: { padding: '12px 16px' }, messageUser: { padding: '12px 16px' } }}`.
+- `style.messageBot` and `style.messageUser` now take effect. The Theming guide documented
+  them, but they were never applied.
 
 ### Features
 
