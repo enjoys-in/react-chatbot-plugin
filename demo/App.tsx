@@ -1,16 +1,56 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { ChatBot, analyticsPlugin } from '@enjoys/react-chatbot-plugin';
 import {
   HandWaving, LinkSimple, ArrowsSplit, Keyboard, ListChecks, Lock, Paperclip,
   CheckCircle, ArrowsClockwise, MapTrifold, XCircle, ShoppingCart, MagicWand, Key,
   PuzzlePiece, Palette, SlidersHorizontal, Plug, Headset, MarkdownLogo, Trophy,
   Package, NotePencil, Lightning, SquaresFour, Heart, GithubLogo, Phone, House,
-  ChatsCircle, CaretRight,
+  ChatsCircle, CaretRight, BookOpen,
   type Icon, type IconProps,
 } from '@phosphor-icons/react';
 import { allDemos, categories } from './demos';
 import type { DemoConfig } from './demos';
 import { CodePanel } from './CodePanel';
+import { DocsPage, DOCS_INDEX } from './DocsPage';
+
+// ─── Hash routes: #/demo/<id>, #/docs/<slug>[/<anchor>] ───────────
+
+const Route = { Home: 'home', Demo: 'demo', Docs: 'docs' } as const;
+
+type Route =
+  | { kind: typeof Route.Home }
+  | { kind: typeof Route.Demo; demo: DemoConfig }
+  | { kind: typeof Route.Docs; slug: string; anchor?: string };
+
+function parseRoute(hash: string): Route {
+  const [kind, a, b] = hash.replace(/^#\/?/, '').split('/');
+  if (kind === Route.Docs) return { kind: Route.Docs, slug: a || DOCS_INDEX, anchor: b };
+  const demo = kind === Route.Demo ? allDemos.find((d) => d.id === a) : undefined;
+  return demo ? { kind: Route.Demo, demo } : { kind: Route.Home };
+}
+
+function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash));
+  useEffect(() => {
+    const onChange = () => setRoute(parseRoute(window.location.hash));
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return route;
+}
+
+const TopNav: React.FC<{ route: Route }> = ({ route }) => (
+  <nav className="top-nav">
+    <a href="#/" className="top-nav__brand">@enjoys/react-chatbot-plugin</a>
+    <div className="top-nav__links">
+      <a href="#/" className={route.kind !== Route.Docs ? 'active' : ''}>Demos</a>
+      <a href={`#/docs/${DOCS_INDEX}`} className={route.kind === Route.Docs ? 'active' : ''}>Docs</a>
+      <a href="https://github.com/enjoys-in/react-chatbot-plugin" target="_blank" rel="noopener noreferrer">
+        <GithubLogo size={15} weight="fill" /> GitHub
+      </a>
+    </div>
+  </nav>
+);
 
 // ─── Icon Maps (demo/category id → Phosphor icon) ─────────────────
 
@@ -81,24 +121,41 @@ const DemoCard: React.FC<{ demo: DemoConfig; onClick: () => void }> = ({ demo, o
 // ─── App ─────────────────────────────────────────────────────────
 
 export const App: React.FC = () => {
-  const [activeDemo, setActiveDemo] = useState<DemoConfig | null>(null);
+  const route = useRoute();
+  const activeDemo = route.kind === Route.Demo ? route.demo : null;
   const [filter, setFilter] = useState<string>('all');
-  // Force remount ChatBot when switching demos
-  const [chatKey, setChatKey] = useState(0);
 
   const selectDemo = useCallback((demo: DemoConfig) => {
-    setActiveDemo(demo);
-    setChatKey((k) => k + 1);
+    window.location.hash = `#/demo/${demo.id}`;
+    window.scrollTo({ top: 0 });
   }, []);
 
   const goBack = useCallback(() => {
-    setActiveDemo(null);
+    window.location.hash = '#/';
   }, []);
+
+  useEffect(() => {
+    document.title = activeDemo
+      ? `${activeDemo.title} · React ChatBot Plugin`
+      : route.kind === Route.Docs
+        ? 'Docs · React ChatBot Plugin'
+        : 'React ChatBot Plugin — Customizable Chat Widget Demos | @enjoys/react-chatbot-plugin';
+  }, [activeDemo, route.kind]);
+
+  if (route.kind === Route.Docs) {
+    return (
+      <div className="app">
+        <TopNav route={route} />
+        <DocsPage slug={route.slug} anchor={route.anchor} />
+      </div>
+    );
+  }
 
   const filtered = filter === 'all' ? allDemos : allDemos.filter((d) => d.category === filter);
 
   return (
     <div className="app">
+      <TopNav route={route} />
       {/* Header */}
       <header className="app-header">
         {activeDemo ? (
@@ -140,6 +197,12 @@ export const App: React.FC = () => {
               ].map((cap) => (
                 <span key={cap} className="chip">{cap}</span>
               ))}
+            </div>
+            <div className="hero-actions">
+              <a className="hero-btn hero-btn--primary" href={`#/docs/${DOCS_INDEX}`}>
+                <BookOpen size={16} /> Read the docs
+              </a>
+              <a className="hero-btn" href="#/docs/getting-started">Getting started</a>
             </div>
             <div className="hero-install">
               <span className="prompt"><NpmIcon size={22} /></span>
@@ -224,7 +287,7 @@ export const App: React.FC = () => {
       {/* ChatBot — only rendered when a demo is selected */}
       {activeDemo && (
         <ChatBot
-          key={chatKey}
+          key={activeDemo.id}
           flow={activeDemo.flow}
           loginForm={activeDemo.loginForm}
           homeScreen={activeDemo.homeScreen}

@@ -27,6 +27,9 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 - **Demo code panel.** Every demo shows a copyable Usage snippet, its full source and its
   Flow JSON, with a link to the matching guide.
 - **Docs:** new [Voice Calls](./voice-calls.md) guide.
+- **Docs on the demo site.** Every guide in `docs/` renders at
+  [react-chatbot-plugin.vercel.app/#/docs](https://react-chatbot-plugin.vercel.app/#/docs/index), with a sidebar,
+  highlighted code, copy buttons and deep links. Demos are linkable too (`#/demo/<id>`).
 
 ---
 

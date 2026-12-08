@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import type {
   HomeScreenAction,
@@ -9,7 +9,7 @@ import type {
 import type { ChatTheme } from '../types';
 import { contrastInk, motion, neutrals, typography } from '../styles/theme';
 import type { VoiceCallController } from '../core/VoiceCall';
-import { VoiceCallCard } from './VoiceCallCard';
+const VoiceCallCard = lazy(() => import('./VoiceCallCard').then((m) => ({ default: m.VoiceCallCard })));
 
 interface HomeScreenProps {
   config: HomeScreenConfig;
@@ -192,7 +192,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ config, ctx, theme, onAc
   const callController = config.voiceCall === false ? undefined : controller ?? voiceCall;
   const callCard = callController && (
     <Shell key="__voice_call" title={callTitle ?? undefined} n={n}>
-      <VoiceCallCard controller={callController} accentColor={theme.primaryColor} {...cardProps} />
+      <Suspense fallback={null}>
+        <VoiceCallCard controller={callController} accentColor={theme.primaryColor} {...cardProps} />
+      </Suspense>
     </Shell>
   );
 

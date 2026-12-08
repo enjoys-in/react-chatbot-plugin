@@ -436,6 +436,125 @@
       .tk-tag     { color: #8AB4FF; }
     }
 
+    /* ── Top nav ──────────────────────────────────── */
+    .top-nav {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 24px;
+      background: color-mix(in srgb, var(--page) 88%, transparent);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .top-nav__brand { font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; }
+    .top-nav__links { display: flex; gap: 4px; }
+    .top-nav__links a {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px;
+      color: var(--ink-muted); font-size: 13.5px; font-weight: 500; text-decoration: none;
+      transition: background-color var(--t-surface), color var(--t-surface);
+    }
+    .top-nav__links a:hover { background: var(--hover); color: var(--ink); }
+    .top-nav__links a.active { color: var(--ink); background: var(--hover); }
+    @media (max-width: 560px) { .top-nav__brand { display: none; } }
+
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+    .hero-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 16px; border-radius: 12px;
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none;
+      transition: background-color var(--t-control);
+    }
+    .hero-btn:hover { background: var(--hover); }
+    .hero-btn--primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .hero-btn--primary:hover { background: var(--accent); filter: brightness(1.15); }
+
+    /* ── Docs ─────────────────────────────────────── */
+    .docs {
+      max-width: var(--shell);
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 40px;
+    }
+    .docs-nav {
+      position: sticky; top: 72px; align-self: start;
+      max-height: calc(100vh - 96px); overflow-y: auto;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .docs-nav__link {
+      padding: 7px 10px; border-radius: 8px;
+      color: var(--ink-muted); font-size: 13.5px; text-decoration: none;
+    }
+    .docs-nav__link:hover { background: var(--hover); color: var(--ink); }
+    .docs-nav__link.active { background: var(--hover); color: var(--ink); font-weight: 600; }
+    @media (max-width: 860px) {
+      .docs { grid-template-columns: 1fr; gap: 16px; }
+      .docs-nav { position: static; flex-direction: row; flex-wrap: wrap; max-height: none; }
+    }
+    .docs-main { min-width: 0; }
+    .docs-empty { color: var(--ink-muted); }
+    .docs-pager {
+      display: flex; justify-content: space-between; gap: 12px;
+      margin-top: 40px; padding-top: 20px;
+      border-top: 1px solid var(--hairline);
+    }
+    .docs-pager a, .docs-edit { color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; }
+    .docs-pager a:hover, .docs-edit:hover { text-decoration: underline; }
+    .docs-edit { display: inline-block; margin-top: 16px; color: var(--ink-muted); font-size: 13px; font-weight: 400; }
+
+    .doc { font-size: 15px; line-height: 1.7; color: var(--ink); }
+    .doc h1 { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 16px; }
+    .doc h2 { font-size: 22px; letter-spacing: -0.01em; margin: 40px 0 12px; padding-top: 8px; }
+    .doc h3 { font-size: 17px; margin: 28px 0 8px; }
+    .doc h4 { font-size: 15px; margin: 20px 0 6px; }
+    .doc h1, .doc h2, .doc h3, .doc h4 { scroll-margin-top: 80px; }
+    .doc-anchor { margin-left: 8px; color: var(--ink-faint); text-decoration: none; opacity: 0; }
+    .doc h2:hover .doc-anchor, .doc h3:hover .doc-anchor, .doc h4:hover .doc-anchor { opacity: 1; }
+    .doc p, .doc ul, .doc ol { margin: 0 0 14px; }
+    .doc ul, .doc ol { padding-left: 22px; }
+    .doc li { margin: 4px 0; }
+    .doc a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--hairline-strong); }
+    .doc a:hover { text-decoration-color: var(--ink); }
+    .doc hr { border: none; border-top: 1px solid var(--hairline); margin: 32px 0; }
+    .doc blockquote {
+      margin: 0 0 14px; padding: 10px 16px;
+      border-left: 3px solid var(--hairline-strong);
+      background: var(--hover); border-radius: 0 10px 10px 0;
+      color: var(--ink-muted);
+    }
+    .doc blockquote p { margin: 0; }
+    .doc :not(pre) > code {
+      font-family: var(--mono); font-size: 0.86em;
+      padding: 2px 6px; border-radius: 6px;
+      background: var(--hover); border: 1px solid var(--hairline);
+    }
+    .doc-code {
+      position: relative; margin: 0 0 16px;
+      border: 1px solid var(--hairline); border-radius: 12px;
+      background: var(--surface);
+    }
+    .doc-code pre {
+      margin: 0; padding: 14px 16px; overflow-x: auto;
+      font-family: var(--mono); font-size: 13px; line-height: 1.6;
+      tab-size: 2;
+    }
+    .doc-copy {
+      position: absolute; top: 8px; right: 8px;
+      padding: 4px 10px; border-radius: 8px;
+      border: 1px solid var(--hairline); background: var(--surface);
+      color: var(--ink-muted); font: inherit; font-size: 12px; cursor: pointer;
+      opacity: 0; transition: opacity var(--t-surface);
+    }
+    .doc-code:hover .doc-copy, .doc-copy:focus-visible { opacity: 1; }
+    .doc-table { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--hairline); border-radius: 12px; }
+    .doc table { border-collapse: collapse; width: 100%; font-size: 14px; }
+    .doc th, .doc td { padding: 9px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); }
+    .doc th { font-weight: 600; background: var(--hover); }
+    .doc tr:last-child td { border-bottom: none; }
+    .doc img { max-width: 100%; }
+
     /* ── Footer ───────────────────────────────────── */
     .demo-footer {
       border-top: 1px solid var(--hairline);

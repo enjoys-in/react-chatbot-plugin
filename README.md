@@ -21,7 +21,7 @@
   <a href="https://react-chatbot-plugin.vercel.app"><b>▶ Live Demo</b></a> ·
   <a href="https://www.npmjs.com/package/@enjoys/react-chatbot-plugin"><b>npm</b></a> ·
   <a href="#quick-start"><b>Quick Start</b></a> ·
-  <a href="#documentation"><b>Docs</b></a> ·
+  <a href="https://react-chatbot-plugin.vercel.app/#/docs/index"><b>Docs</b></a> ·
   <a href="https://github.com/enjoys-in/react-chatbot-plugin/issues">Report Bug</a> ·
   <a href="https://github.com/enjoys-in/react-chatbot-plugin/issues">Request Feature</a>
 </p>
@@ -51,6 +51,14 @@ bun add @enjoys/react-chatbot-plugin
 ```
 
 **Peer dependencies:** `react >= 18.0.0`, `react-dom >= 18.0.0`
+
+**Module format:** from v2 the package is **ESM-only** (works with Vite, Next.js, Webpack 5, Bun, etc.). If you still need `require()` / CommonJS, install the last CJS-compatible line:
+
+```bash
+npm install @enjoys/react-chatbot-plugin@cjs
+# or pin the 1.x range
+npm install @enjoys/react-chatbot-plugin@^1
+```
 
 ## Quick Start
 

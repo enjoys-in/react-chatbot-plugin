@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Check, Copy } from '@phosphor-icons/react';
 import type { DemoConfig } from './demos';
+import { highlight } from './highlight';
 
 const sources = import.meta.glob<string>('./demos/*.{ts,tsx}', { query: '?raw', import: 'default' });
-
-const REPO = 'https://github.com/enjoys-in/react-chatbot-plugin';
 
 const CodeTab = {
   Usage: 'usage',
@@ -81,29 +80,7 @@ function flowJson(demo: DemoConfig): string | null {
   );
 }
 
-// ─── Tiny highlighter: comments, strings, keywords, numbers, JSX tags ───
-
-const TOKEN =
-  /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|\b(import|from|export|default|const|let|return|function|async|await|type|interface|as|new|if|else|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|(<\/?[A-Za-z][\w.]*|\/?>)/g;
-
-const TOKEN_CLASS = ['', 'tk-comment', 'tk-string', 'tk-keyword', 'tk-number', 'tk-tag'];
-
-function highlight(code: string): React.ReactNode[] {
-  const out: React.ReactNode[] = [];
-  let last = 0;
-  let key = 0;
-  for (const m of code.matchAll(TOKEN)) {
-    const at = m.index ?? 0;
-    if (at > last) out.push(code.slice(last, at));
-    const group = m.findIndex((g, i) => i > 0 && g !== undefined);
-    out.push(<span key={key++} className={TOKEN_CLASS[group]}>{m[0]}</span>);
-    last = at + m[0].length;
-  }
-  if (last < code.length) out.push(code.slice(last));
-  return out;
-}
-
-const CopyButton: React.FC<{ text: string }> = ({ text }) => {
+export const CopyButton: React.FC<{ text: string }> = ({ text }) => {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -169,7 +146,7 @@ export const CodePanel: React.FC<{ demo: DemoConfig }> = ({ demo }) => {
         </div>
         <div className="code-panel__actions">
           {doc && (
-            <a className="code-doc" href={`${REPO}/blob/main/docs/${doc[0]}.md`} target="_blank" rel="noopener noreferrer">
+            <a className="code-doc" href={`#/docs/${doc[0]}`}>
               <BookOpen size={14} /> {doc[1]} docs
             </a>
           )}
@@ -185,7 +162,11 @@ export const CodePanel: React.FC<{ demo: DemoConfig }> = ({ demo }) => {
         </p>
       )}
       <pre className="code-block">
-        <code>{source == null && tab !== CodeTab.Flow ? 'Loading…' : highlighted}</code>
+        {source == null && tab !== CodeTab.Flow ? (
+          <code>Loading…</code>
+        ) : (
+          <code dangerouslySetInnerHTML={{ __html: highlighted }} />
+        )}
       </pre>
     </section>
   );
