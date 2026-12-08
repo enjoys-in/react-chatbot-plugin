@@ -38,7 +38,20 @@ const ANNOUNCEMENTS: Partial<Record<VoiceCallStatus, string>> = {
   [VoiceCallStatus.Ended]: '📴 Call ended.',
 };
 
-export function voiceCallPlugin(options: VoiceCallPluginOptions = {}): ChatPlugin {
+export const VOICE_CALL_PLUGIN_NAME = 'voiceCall';
+
+export interface VoiceCallPlugin extends ChatPlugin {
+  /** The call this plugin drives; the home screen renders a card for it. */
+  voiceCall: VoiceCallController;
+}
+
+/** The controller of the first `voiceCallPlugin` in `plugins`, if any. */
+export function getVoiceCall(plugins?: ChatPlugin[]): VoiceCallController | undefined {
+  const found = plugins?.find((p) => p.name === VOICE_CALL_PLUGIN_NAME) as VoiceCallPlugin | undefined;
+  return found?.voiceCall;
+}
+
+export function voiceCallPlugin(options: VoiceCallPluginOptions = {}): VoiceCallPlugin {
   const { controller: shared, triggerValue = '__voice_call__', announce = true, ...callOptions } = options;
   const controller = shared ?? createVoiceCall(callOptions);
   let unsubscribe: (() => void) | undefined;
@@ -63,7 +76,8 @@ export function voiceCallPlugin(options: VoiceCallPluginOptions = {}): ChatPlugi
   };
 
   return {
-    name: 'voiceCall',
+    name: VOICE_CALL_PLUGIN_NAME,
+    voiceCall: controller,
 
     // The widget (and the mic prompt) is only created on the first call.
     onInit: watch,

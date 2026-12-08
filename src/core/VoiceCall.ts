@@ -298,8 +298,7 @@ export function createVoiceCall(options: VoiceCallOptions = {}): VoiceCallContro
       widget?.hangup?.();
       widget?.destroy?.();
       widget = null;
-      listeners.clear();
-      snapshot = INITIAL;
+      set(INITIAL);
     },
   };
 }

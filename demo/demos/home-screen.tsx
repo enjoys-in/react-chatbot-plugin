@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { DemoConfig } from './types';
-import { createVoiceCall, voiceCallPlugin, VoiceCallCard } from '@enjoys/react-chatbot-plugin';
+import { voiceCallPlugin } from '@enjoys/react-chatbot-plugin';
 import type { HomeScreenContext } from '@enjoys/react-chatbot-plugin';
 
 // ─── Icons for the action rows ───────────────────────────────────
@@ -18,12 +18,8 @@ const BoxGlyph = () => <Glyph d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5v-9Zm0 0L
 const CardGlyph = () => <Glyph d="M2.5 9.5h19M4.5 5.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z" />;
 const HelpGlyph = () => <Glyph d="M9.6 9.3a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2-2.5 3.6M12 17.6h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />;
 
-// One call shared by the home-screen card and the chat announcements.
-const voiceCall = createVoiceCall({ title: 'Talk to Support' });
-
-const CallSection: React.FC<HomeScreenContext> = () => (
-  <VoiceCallCard controller={voiceCall} agentName="Support" subtitle="Mon–Fri, 9am–6pm · free browser call" />
-);
+// Installing voiceCallPlugin is enough: the home screen adds a call card for it.
+const voice = voiceCallPlugin({ title: 'Talk to Support' });
 
 // ─── A component the host app supplies, dropped into a shell ─────
 
@@ -110,7 +106,7 @@ export const homeScreenDemo: DemoConfig = {
     tagline: 'How can we help?',
     actions: [
       { id: 'chat', label: 'Start a conversation', description: 'We usually reply in a few minutes', icon: <ChatGlyph />, message: 'Hello!' },
-      { id: 'call', label: 'Call us', description: 'Start a voice call from your browser', icon: <PhoneGlyph />, onSelect: () => void voiceCall.start() },
+      { id: 'call', label: 'Call us', description: 'Start a voice call from your browser', icon: <PhoneGlyph />, onSelect: () => void voice.voiceCall.start() },
       { id: 'order', label: 'Track an order', icon: <BoxGlyph />, stepId: 'order' },
       { id: 'billing', label: 'Billing question', icon: <CardGlyph />, stepId: 'billing' },
       {
@@ -123,14 +119,14 @@ export const homeScreenDemo: DemoConfig = {
       },
     ],
     sections: [
-      { id: 'call', title: 'Voice call', component: CallSection, placement: 'above' },
       { id: 'offer', component: OfferBanner, shell: false, placement: 'above' },
       { id: 'status', title: 'System status', component: StatusPanel },
     ],
     cta: { label: 'Ask a question' },
+    voiceCall: { agentName: 'Support', subtitle: 'Mon–Fri, 9am–6pm · free browser call' },
   },
 
-  plugins: [voiceCallPlugin({ controller: voiceCall })],
+  plugins: [voice],
 
   flow: {
     startStep: 'root',

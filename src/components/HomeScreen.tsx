@@ -8,6 +8,8 @@ import type {
 } from '../types/home';
 import type { ChatTheme } from '../types';
 import { contrastInk, motion, neutrals, typography } from '../styles/theme';
+import type { VoiceCallController } from '../core/VoiceCall';
+import { VoiceCallCard } from './VoiceCallCard';
 
 interface HomeScreenProps {
   config: HomeScreenConfig;
@@ -15,7 +17,11 @@ interface HomeScreenProps {
   theme: Required<ChatTheme>;
   /** Reported whenever a row is chosen, before its own handler runs. */
   onAction?: (actionId: string) => void;
+  /** From `voiceCallPlugin`; renders the call card unless `config.voiceCall` is `false`. */
+  voiceCall?: VoiceCallController;
 }
+
+const DEFAULT_CALL_TITLE = 'Voice call';
 
 /** Default trailing accessory on an action row. */
 const Chevron: React.FC<{ color: string }> = ({ color }) => (
@@ -177,9 +183,18 @@ const SectionBody: React.FC<{ section: HomeScreenSection; ctx: HomeScreenContext
   return <>{component}</>;
 };
 
-export const HomeScreen: React.FC<HomeScreenProps> = ({ config, ctx, theme, onAction }) => {
+export const HomeScreen: React.FC<HomeScreenProps> = ({ config, ctx, theme, onAction, voiceCall }) => {
   const n = neutrals(theme.mode === 'dark');
   const { greeting, tagline, avatar, actions = [], sections = [], cta, masthead } = config;
+
+  const { title: callTitle = DEFAULT_CALL_TITLE, placement: callPlacement = 'above', controller, ...cardProps } =
+    typeof config.voiceCall === 'object' ? config.voiceCall : {};
+  const callController = config.voiceCall === false ? undefined : controller ?? voiceCall;
+  const callCard = callController && (
+    <Shell key="__voice_call" title={callTitle ?? undefined} n={n}>
+      <VoiceCallCard controller={callController} accentColor={theme.primaryColor} {...cardProps} />
+    </Shell>
+  );
 
   const above = sections.filter((s) => s.placement === 'above');
   const below = sections.filter((s) => s.placement !== 'above');
@@ -271,6 +286,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ config, ctx, theme, onAc
 
         {/* Extra bottom padding so the last card clears the pinned CTA. */}
         <div style={{ display: 'grid', gap: 12, padding: `0 16px ${ctaLabel ? 8 : 16}px` }}>
+          {callPlacement === 'above' && callCard}
           {above.map(renderSection)}
 
           {actions.length > 0 && (
@@ -290,6 +306,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ config, ctx, theme, onAc
           )}
 
           {below.map(renderSection)}
+          {callPlacement === 'below' && callCard}
         </div>
       </div>
 

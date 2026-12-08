@@ -1,6 +1,6 @@
 {
   "name": "@enjoys/react-chatbot-plugin",
-  "version": "1.27.4",
+  "version": "1.28.0",
   "description": "A customizable, plugin-based chatbot widget for React — like tawk.to but fully programmable. JSON-driven flows, async actions, custom components, theming, file uploads, and more.",
   "type": "module",
   "main": "./dist/index.cjs",
@@ -14,7 +14,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/*.map"
   ],
   "sideEffects": false,
   "publishConfig": {

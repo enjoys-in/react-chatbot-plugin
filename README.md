@@ -155,9 +155,9 @@ function App() {
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
+| **v1.28.0** | Home-Screen Voice Calls, Demo Code Panel | Component + Fix | Automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; peer-only React; `sideEffects: false` |
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
 | **v1.27.3** | Profanity Mask Fixes | Fix | Blocked messages no longer render empty; masks only the matched words, configurable via `mask` |
-| **v1.27.2** | Markdown Rendering Fixes | Fix | `markdownPlugin` no longer prints raw HTML tags; nested emphasis and horizontal rules fixed |
 
 Full history: [docs/changelog.md](./docs/changelog.md).
 
@@ -185,7 +185,8 @@ Full documentation is available in the [`docs/`](./docs/) folder:
 | 16 | [Live Agent](./docs/live-agent.md) | WebSocket / Socket.IO real-time agent chat |
 | 17 | [Home Screen](./docs/home-screen.md) | Default screen: icon actions, component shells, custom slot |
 | 18 | [Navigation](./docs/navigation.md) | Bottom tab bar, badges, per-tab components |
-| 19 | [Changelog](./docs/changelog.md) | Version history and release notes |
+| 19 | [Voice Calls](./docs/voice-calls.md) | Browser calls, home-screen call card, mute, keypad, waveforms |
+| 20 | [Changelog](./docs/changelog.md) | Version history and release notes |
 
 ## Props
 
@@ -479,9 +480,13 @@ import { useColorScheme } from '@enjoys/react-chatbot-plugin';
 const mode = useColorScheme('auto');   // 'light' | 'dark'
 ```
 
-### `<VoiceCallCard />`: call from the home screen
+### Home-screen call card
 
-A call card for the home screen (or anywhere else). It has a **Start call** button and moves through *Connecting → Ringing*. Once the call is answered it shows a running **timer**, live **audio waveforms** for both you and the agent or IVR, plus **Mute**, **Keypad** (DTMF, for IVR menus) and **End call**. Share one controller between the card and the plugin, and every call is also logged in the chat.
+With `voiceCallPlugin` installed, the home screen adds a call card **automatically**. Customise it with `homeScreen.voiceCall` (`agentName`, `subtitle`, `placement`, …) or hide it with `voiceCall: false`. See the [Voice Calls guide](./docs/voice-calls.md).
+
+### `<VoiceCallCard />`: call from anywhere
+
+The same card, for use anywhere on the page. It has a **Start call** button and moves through *Connecting → Ringing*. Once the call is answered it shows a running **timer**, live **audio waveforms** for both you and the agent or IVR, plus **Mute**, **Keypad** (DTMF, for IVR menus) and **End call**. Share one controller between the card and the plugin, and every call is also logged in the chat.
 
 ```tsx
 import { ChatBot, createVoiceCall, voiceCallPlugin, VoiceCallCard } from '@enjoys/react-chatbot-plugin';

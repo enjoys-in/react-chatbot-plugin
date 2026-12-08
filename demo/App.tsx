@@ -10,6 +10,7 @@ import {
 } from '@phosphor-icons/react';
 import { allDemos, categories } from './demos';
 import type { DemoConfig } from './demos';
+import { CodePanel } from './CodePanel';
 
 // ─── Icon Maps (demo/category id → Phosphor icon) ─────────────────
 
@@ -199,7 +200,7 @@ export const App: React.FC = () => {
       {activeDemo && (
         <main className="main">
           <div className="active-info">
-            <p>Open the <strong>chat widget</strong> in the bottom-right corner to interact with this demo.</p>
+            <p>Open the <strong>chat widget</strong> in the bottom-right corner to interact with this demo. The code below is everything it takes.</p>
             <div className="active-info__meta">
               <span className="badge">{activeDemo.category}</span>
               {activeDemo.actionHandlers && <span className="badge">async actions</span>}
@@ -211,6 +212,7 @@ export const App: React.FC = () => {
               {activeDemo.plugins && <span className="badge">plugins</span>}
             </div>
           </div>
+          <CodePanel demo={activeDemo} />
         </main>
       )}
 

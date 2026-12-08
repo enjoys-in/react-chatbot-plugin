@@ -13,6 +13,7 @@ import { useChat } from '../hooks/useChat';
 import { ChatActionType, useChatContext } from '../context/ChatContext';
 import { resolveTheme } from '../styles/theme';
 import { uid } from '../utils/helpers';
+import { getVoiceCall } from '../plugins/voiceCallPlugin';
 import type { HomeScreenContext } from '../types/home';
 
 const DEFAULT_HEADER_CONFIG = { title: 'Chat with us' };
@@ -82,6 +83,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
   const homeCfg = props.homeScreen;
   const homeSlot = props.customizeChat?.homeScreen?.component;
   const homeEnabled = (homeCfg?.enabled !== false && !!homeCfg) || !!homeSlot;
+  const voiceCall = useMemo(() => getVoiceCall(props.plugins), [props.plugins]);
 
   // Bottom-navigation shell (Home / Messages / custom tabs).
   const nav = props.navigation;
@@ -274,6 +276,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
             ctx={homeCtx}
             theme={theme}
             onAction={props.callbacks?.onHomeAction}
+            voiceCall={voiceCall}
           />;
     } else if (activeDef?.component) {
       tabContent = typeof activeDef.component === 'function'
@@ -336,6 +339,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
                 ctx={homeCtx}
                 theme={theme}
                 onAction={props.callbacks?.onHomeAction}
+                voiceCall={voiceCall}
               />
       ) : /* Welcome Screen */
       state.showWelcome && welcomeContent ? (

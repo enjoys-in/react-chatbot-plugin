@@ -866,7 +866,8 @@ Starts a real browser voice call from the chat, via `@enjoys/voice-widget`
 | `accentColor` | `string` | Accent forwarded to the widget |
 | `title` | `string` | Panel heading |
 | `triggerValue` | `string` | Quick-reply value that starts a call |
-| `announce` | `boolean` | Post a system message when the call starts |
+| `announce` | `boolean` | Post a chat message for each call stage (default `true`) |
+| `controller` | `VoiceCallController` | Share a call created with `createVoiceCall()` |
 | `onState` | `(state: string) => void` | Call state changes |
 | `onError` | `(error: Error) => void` | Call errors |
 
@@ -877,6 +878,10 @@ voiceCallPlugin({
   triggerValue: 'start_call',
 })
 ```
+
+With a `homeScreen`, the plugin also adds a **call card**: Start call, a live timer,
+waveforms, Mute, Keypad and End call. The returned plugin exposes its controller as
+`.voiceCall`. See [Voice Calls](./voice-calls.md).
 
 ---
 

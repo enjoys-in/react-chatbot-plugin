@@ -21,10 +21,11 @@ Comprehensive guide to `@enjoys/react-chatbot-plugin` — from basic setup to ad
 | 13 | [File Upload](./file-upload.md) | Drag & drop, restrictions, previews |
 | 14 | [Custom Header & Input](./custom-header-input.md) | Replace header/input with React components |
 | 15 | [Live Agent](./live-agent.md) | WebSocket / Socket.IO real-time agent chat |
-| 16 | [Advanced Patterns](./advanced-patterns.md) | E-commerce bot, onboarding wizard, full examples |
-| 17 | [Keywords & Fallback](./keywords-fallback.md) | Keyword routes, greeting detection, fallback, typing delay |
-| 18 | [API Reference](./api-reference.md) | All types, props, and exports |
-| 19 | [Changelog](./changelog.md) | Version history and release notes |
+| 16 | [Voice Calls](./voice-calls.md) | Browser calls, home-screen call card, mute, keypad, waveforms |
+| 17 | [Advanced Patterns](./advanced-patterns.md) | E-commerce bot, onboarding wizard, full examples |
+| 18 | [Keywords & Fallback](./keywords-fallback.md) | Keyword routes, greeting detection, fallback, typing delay |
+| 19 | [API Reference](./api-reference.md) | All types, props, and exports |
+| 20 | [Changelog](./changelog.md) | Version history and release notes |
 
 ## Running the Demos
 
@@ -38,8 +39,18 @@ bun run dev
 
 The demo app at `http://localhost:3000` has **24 interactive demos** covering every feature, organized by category (Basic, Forms, Advanced, Components, Plugins). Click any card to load that demo, then open the chat widget.
 
+Every demo page has a code panel under it:
+
+- **Usage**: a ready-to-paste `<ChatBot />` using exactly the props that demo sets
+- **Source**: the full demo file
+- **Flow JSON**: the flow as plain data, which you can store and load at runtime
+
+Each tab has a **Copy** button and links to the matching guide. The same demos run online at
+[react-chatbot-plugin.vercel.app](https://react-chatbot-plugin.vercel.app).
+
 ## Quick Links
 
+- [Live demo](https://react-chatbot-plugin.vercel.app)
 - [npm package](https://www.npmjs.com/package/@enjoys/react-chatbot-plugin)
 - [GitHub repository](https://github.com/enjoys-in/react-chatbot-plugin)
 - [Demo source code](../demo/)

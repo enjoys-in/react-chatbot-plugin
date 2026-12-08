@@ -8,9 +8,15 @@ const demo: DemoConfig = {
   id: 'voice-call',
   title: 'Voice Call',
   description:
-    'Start a real WebRTC voice call from the chat via the "Call us" quick reply. Powered by @enjoys/voice-widget through voiceCallPlugin.',
+    'A real WebRTC call: start it from the home-screen card (timer, live waveforms, mute, keypad) or the "Call us" quick reply. Powered by @enjoys/voice-widget.',
   icon: '📞',
   category: 'plugins',
+  // With voiceCallPlugin installed, the home screen shows a call card automatically.
+  homeScreen: {
+    greeting: 'Hi there 👋',
+    tagline: 'Call or chat with us',
+    cta: { label: 'Chat instead' },
+  },
   flow: {
     startStep: 'greeting',
     steps: [

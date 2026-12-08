@@ -41,7 +41,7 @@ export default defineConfig({
         },
       },
     },
-    sourcemap: true,
+    sourcemap: 'hidden',
     minify: 'esbuild',
   },
 });

@@ -7,7 +7,7 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
 ---
 
-## Unreleased
+## v1.28.0 — Home-Screen Voice Calls & Demo Code Panel
 
 ### Fixes
 
@@ -21,6 +21,19 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
   Connecting/Ringing, then a live timer, waveforms for the visitor and the agent/IVR,
   Mute, DTMF Keypad and End call. `voiceCallPlugin({ controller })` shares the same call,
   so the chat still announces each stage.
+- **Automatic home-screen call card.** Installing `voiceCallPlugin` adds the call card to the
+  home screen; configure it with `homeScreen.voiceCall` or hide it with `voiceCall: false`.
+  The plugin exposes its controller as `.voiceCall`, and `getVoiceCall(plugins)` finds it.
+- **Demo code panel.** Every demo shows a copyable Usage snippet, its full source and its
+  Flow JSON, with a link to the matching guide.
+- **Docs:** new [Voice Calls](./voice-calls.md) guide.
+
+---
+
+## v1.27 — Messenger Shell (`navigation`)
+
+### Features
+
 - **`navigation` prop — the messenger shell.** A persistent bottom tab bar turns
   the widget into a multi-screen panel instead of a single thread
   - `tabs[]` — `id`, `label`, `icon`, `activeIcon`, `badge` (a number for a
@@ -529,6 +542,7 @@ read from a live Messenger's computed styles, not estimated.
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
+| **v1.28.0** | Home-Screen Voice Calls, Demo Code Panel | Component + Fix | Automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; peer-only React; `sideEffects: false` |
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
 | **v1.27.3** | Profanity Mask Fixes | Fix | Blocked messages no longer render empty; masks only the matched words, configurable via `mask` |
 | **v1.27.2** | Markdown Rendering Fixes | Fix | `markdownPlugin` no longer prints raw HTML tags; nested emphasis and horizontal rules fixed |

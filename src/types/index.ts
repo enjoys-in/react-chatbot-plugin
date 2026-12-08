@@ -42,6 +42,7 @@ export type {
   HomeScreenSection,
   HomeScreenContext,
   HomeScreenCta,
+  HomeScreenVoiceCall,
   HomeScreenSlotProps,
 } from './home';
 

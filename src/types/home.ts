@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
+import type { VoiceCallController } from '../core/VoiceCall';
 
 // ─── Home Screen ─────────────────────────────────────────────────
 
@@ -57,6 +58,22 @@ export interface HomeScreenSection {
   placement?: 'above' | 'below';
 }
 
+/** The call card shown on the home screen when `voiceCallPlugin` is installed. */
+export interface HomeScreenVoiceCall {
+  /** Card heading. Default `'Voice call'`; `null` for none. */
+  title?: string | null;
+  /** Default `'above'` the action list. */
+  placement?: 'above' | 'below';
+  /** Use this call instead of the one from `voiceCallPlugin`. */
+  controller?: VoiceCallController;
+  agentName?: string;
+  agentAvatar?: string;
+  /** Line under the heading before a call, e.g. opening hours. */
+  subtitle?: ReactNode;
+  accentColor?: string;
+  startLabel?: string;
+}
+
 /** Primary button pinned under the content. Set `cta: null` to remove it. */
 export interface HomeScreenCta {
   label: string;
@@ -104,6 +121,11 @@ export interface HomeScreenConfig {
   sections?: HomeScreenSection[];
   /** Primary button under the content. `null` removes it. */
   cta?: HomeScreenCta | null;
+  /**
+   * Call card. Shown automatically when `voiceCallPlugin` is in `plugins`;
+   * pass options to customise it, or `false` to hide it.
+   */
+  voiceCall?: boolean | HomeScreenVoiceCall;
   /** Paint the greeting area with `theme.headerBg`. Default `false`. */
   masthead?: boolean;
 }

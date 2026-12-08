@@ -26,6 +26,7 @@ All exported types, components, and utilities.
 | `FileUploadButton` | File attachment button |
 | `FilePreviewList` | File preview thumbnails |
 | `DynamicForm` | Dynamic form renderer |
+| `VoiceCallCard` | Call card: start, ringing, timer, waveforms, mute, keypad, end |
 | `TextField` | Text input field |
 | `SelectField` | Dropdown select |
 | `RadioField` | Radio buttons |
@@ -60,6 +61,10 @@ All exported types, components, and utilities.
 | `useLiveAgent` | Live-agent connection state and actions |
 | `createHeadlessBot` | Run the engine and plugins with no UI |
 | `createEventBus` | Standalone pub/sub bus |
+| `createVoiceCall` | Headless voice-call controller (see [Voice Calls](./voice-calls.md)) |
+| `getVoiceCall` | The controller of the `voiceCallPlugin` in a plugin list |
+| `VoiceCallStatus` / `isCallLive` | Call status constants and a live-call check |
+| `VoiceCallEvent` | `voice:call`, `voice:hangup`, `voice:state`, `voice:error` event names |
 | `renderMarkdown` | Render the supported markdown subset to React nodes |
 
 ## Theme Utilities
@@ -135,7 +140,7 @@ All exported types, components, and utilities.
 | `confettiPlugin` | Celebration burst on an event |
 | `notificationBadgePlugin` | Unread count, sound, OS notification, tab title |
 | `themeTogglePlugin` | In-chat light/dark switch |
-| `voiceCallPlugin` | Real browser voice call via `@enjoys/voice-widget` |
+| `voiceCallPlugin` | Real browser voice call via `@enjoys/voice-widget`; adds the home-screen call card |
 
 See [Plugins](./plugins.md) for each plugin's options.
 
@@ -698,3 +703,6 @@ interface FormFieldValidation {
 | `EventBus` / `EventHandler` | `createEventBus()` return type and handler signature |
 | `HeadlessBot` / `HeadlessBotOptions` | `createHeadlessBot()` return type and options |
 | `VoiceCallPluginOptions` | `voiceCallPlugin()` options |
+| `VoiceCallController` / `VoiceCallOptions` / `VoiceCallSnapshot` | `createVoiceCall()` return type, options and state |
+| `VoiceCallCardProps` | `<VoiceCallCard />` props |
+| `HomeScreenVoiceCall` | `homeScreen.voiceCall` options |

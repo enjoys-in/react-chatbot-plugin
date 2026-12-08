@@ -371,6 +371,71 @@
       to   { opacity: 1; transform: none; }
     }
 
+    /* ── Code panel ───────────────────────────────── */
+    .code-panel {
+      max-width: 760px;
+      margin: 20px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      overflow: hidden;
+      animation: info-enter var(--t-panel);
+    }
+    /* Keep the code clear of the open widget on wide screens. */
+    @media (min-width: 1180px) {
+      .code-panel, .active-info { margin-left: 24px; margin-right: 440px; max-width: none; }
+    }
+    .code-panel__bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .code-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .code-tab, .code-copy, .code-doc {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font: inherit; font-size: 12.5px; font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color var(--t-surface), color var(--t-surface);
+    }
+    .code-tab:hover, .code-copy:hover, .code-doc:hover { background: var(--hover); color: var(--ink); }
+    .code-tab.active { background: var(--hover); color: var(--ink); border-color: var(--hairline); }
+    .code-tab:nth-child(2) { font-family: var(--mono); }
+    .code-copy { border-color: var(--hairline); }
+    .code-panel__actions { display: flex; gap: 6px; }
+    .code-note {
+      margin: 0; padding: 10px 16px 0;
+      font-size: 12.5px; color: var(--ink-muted);
+    }
+    .code-note code { font-family: var(--mono); font-size: 12px; color: var(--ink); }
+    .code-block {
+      margin: 0;
+      padding: 14px 16px 18px;
+      max-height: 520px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 12.5px; line-height: 1.6;
+      color: var(--ink);
+      tab-size: 2;
+    }
+    .tk-comment { color: var(--ink-faint); font-style: italic; }
+    .tk-string  { color: #1F8A5B; }
+    .tk-keyword { color: #7C3AED; }
+    .tk-number  { color: #C2410C; }
+    .tk-tag     { color: #2563EB; }
+    @media (prefers-color-scheme: dark) {
+      .tk-string  { color: #5FD39B; }
+      .tk-keyword { color: #C4A1FF; }
+      .tk-number  { color: #FDBA74; }
+      .tk-tag     { color: #8AB4FF; }
+    }
+
     /* ── Footer ───────────────────────────────────── */
     .demo-footer {
       border-top: 1px solid var(--hairline);

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /** Injected by vite.demo.config.ts from the library source, so the hero's
  *  figures can't drift from what the package actually ships. */
 declare const __PKG_VERSION__: string;

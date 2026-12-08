@@ -107,6 +107,7 @@ export {
   locationPlugin,
   voiceCallPlugin,
   VoiceCallEvent,
+  getVoiceCall,
 } from './plugins';
 export type { VoiceCallPluginOptions } from './plugins';
 
@@ -181,6 +182,7 @@ export type {
   HomeScreenSection,
   HomeScreenContext,
   HomeScreenCta,
+  HomeScreenVoiceCall,
   HomeScreenSlotProps,
   NavTab,
   NavigationConfig,

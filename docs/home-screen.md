@@ -33,6 +33,7 @@ still works, but `homeScreen` wins when both are set.
 | `actions` | `HomeScreenAction[]` | `[]` | Icon rows — see below |
 | `sections` | `HomeScreenSection[]` | `[]` | Your own components |
 | `cta` | `HomeScreenCta \| null` | `Ask a question` | Primary button; `null` removes it |
+| `voiceCall` | `boolean \| HomeScreenVoiceCall` | auto | Call card; shown automatically with `voiceCallPlugin`, `false` hides it |
 | `masthead` | `boolean` | `false` | Paint the greeting area with `theme.headerBg` |
 
 ## Actions
@@ -123,6 +124,34 @@ customizeChat={{
 The slot takes an element or a render function receiving `{ config, ctx }`. When
 set, it replaces the built-in screen entirely — `actions` and `sections` are
 yours to render.
+
+## Voice call card
+
+Install `voiceCallPlugin` and the home screen shows a call card by itself. It has a
+**Start call** button, then once connected a live timer, waveforms for the visitor and
+the agent/IVR, **Mute**, **Keypad** (DTMF) and **End call**.
+
+```tsx
+<ChatBot
+  plugins={[voiceCallPlugin({ publicKey: 'pk_live_…', apiBase: 'https://voice.acme.com' })]}
+  homeScreen={{
+    tagline: 'How can we help?',
+    voiceCall: { agentName: 'Support', subtitle: 'Mon–Fri, 9am–6pm', placement: 'above' },
+  }}
+/>
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `title` | `'Voice call'` | Card heading; `null` for none |
+| `placement` | `'above'` | Before or after the action list |
+| `agentName` / `agentAvatar` | `'Support'` | Who the visitor is calling |
+| `subtitle` | — | Line under the heading, e.g. opening hours |
+| `accentColor` | `theme.primaryColor` | Avatar and agent waveform |
+| `startLabel` | `'Start call'` | Button text |
+| `controller` | from the plugin | Show a different `createVoiceCall()` call |
+
+`voiceCall: false` hides it. See [Voice Calls](./voice-calls.md) for the full guide.
 
 ## Tracking taps
 
