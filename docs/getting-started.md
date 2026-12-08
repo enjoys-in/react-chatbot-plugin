@@ -12,6 +12,8 @@ yarn add @enjoys/react-chatbot-plugin
 
 **Peer dependencies:** `react >= 18.0.0`, `react-dom >= 18.0.0`
 
+**Module format:** v2 is ESM-only. If your project loads packages with `require()`, use the 1.x line: `npm i @enjoys/react-chatbot-plugin@cjs`.
+
 ## Minimal Example
 
 ```tsx

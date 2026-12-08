@@ -35,7 +35,7 @@
 
        Any Chromium works; the budget gives the webfont time to load.
        Figures here are hand-written — check them against the source
-       (53 plugins, 11 slots, 18 field types, 24 demos, 18 guides).
+       (53 plugins, 11 slots, 18 field types, 24 demos, 19 guides).
        ═══════════════════════════════════════════════════════════════ */
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -741,6 +741,30 @@
     }
 
     .svc-n { flex: 1; color: var(--ink); }
+
+    /* In-call card (v2.0 homeScreen.voiceCall) */
+    .call-top { display: flex; align-items: center; gap: 7px; }
+    .call-av {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--accent); color: var(--bg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; flex: 0 0 auto;
+      box-shadow: 0 0 0 3px rgba(242, 243, 245, 0.12);
+    }
+    .call-time { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 1px; }
+    .call-btn {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--hover); color: var(--ink);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; flex: 0 0 auto;
+    }
+    .call-btn--end { background: #E5484D; color: #fff; }
+    .call-btn--end .ic { transform: rotate(135deg); }
+    .wave { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+    .wave-l { width: 40px; font-size: 9px; color: var(--faint); flex: 0 0 auto; }
+    .wave-b { flex: 1; height: 16px; display: flex; align-items: center; gap: 2px; }
+    .wave-b i { flex: 1; border-radius: 2px; background: var(--muted); opacity: 0.8; }
+    .wave-b--agent i { background: var(--accent); }
     .svc-s { font-size: 10px; color: var(--muted); }
 
     .win-foot {
@@ -828,6 +852,7 @@
     <symbol id="i-caret" viewBox="0 0 24 24"><path d="m10 8.5 3.6 3.5-3.6 3.5"/></symbol>
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="m18.4 11.6-7.1 7.1a4.4 4.4 0 0 1-6.3-6.3l7.5-7.5a2.9 2.9 0 0 1 4.2 4.2l-7.5 7.5a1.5 1.5 0 0 1-2.1-2.1l6.7-6.7"/></symbol>
     <symbol id="i-smile" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8.4 13.8a4.6 4.6 0 0 0 7.2 0M9.2 9.4h.01M14.8 9.4h.01"/></symbol>
+    <symbol id="i-keypad" viewBox="0 0 24 24"><path d="M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M12 17h.01M18 17h.01M12 22h.01" stroke-width="3.2"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3.4a2.9 2.9 0 0 1 2.9 2.9v4.8a2.9 2.9 0 0 1-5.8 0V6.3A2.9 2.9 0 0 1 12 3.4ZM5.6 11a6.4 6.4 0 0 0 12.8 0M12 17.4v3.2"/></symbol>
   </defs></svg>
 
@@ -842,7 +867,7 @@
         <div class="brand">
           <div class="mark"><svg class="ic"><use href="#i-chat"/></svg></div>
           <span class="brand-name">@enjoys/react-chatbot-plugin</span>
-          <span class="pill">v1.28.0</span>
+          <span class="pill">v2.0.0</span>
           <span class="pill"><span class="dot dot--live"></span> MIT · open source</span>
         </div>
 
@@ -892,7 +917,7 @@
             <div class="stat-l">Demos</div>
           </div>
           <div>
-            <div class="stat-v">18</div>
+            <div class="stat-v">19</div>
             <div class="stat-l">Doc guides</div>
           </div>
         </div>
@@ -923,13 +948,13 @@
           </div>
 
           <div class="whats-new">
-            <div class="rail-label">New in v1.27</div>
-            <div class="rel"><code>navigation</code> — a bottom tab bar shell:
-              Home, Messages and your own tabs</div>
-            <div class="rel"><code>slashCommands</code> — type <code>/</code>
-              for an autocomplete palette</div>
-            <div class="rel"><code>theme.mode: 'auto'</code> — follows the OS
-              and switches live, mid-session</div>
+            <div class="rail-label">New in v2.0</div>
+            <div class="rel"><code>voiceCallPlugin</code> — a home-screen call card:
+              timer, live waveforms, mute, keypad</div>
+            <div class="rel"><code>createVoiceCall()</code> — headless call
+              controller for your own call UI</div>
+            <div class="rel">ESM-only, peer React, tree-shakable — plus docs
+              and copyable code for every demo</div>
           </div>
 
           <div class="frag">
@@ -990,14 +1015,6 @@
                 <span class="row-caret"><svg class="ic"><use href="#i-caret"/></svg></span>
               </div>
               <div class="row">
-                <span class="row-ic"><svg class="ic"><use href="#i-phone"/></svg></span>
-                <div class="row-body">
-                  <div class="row-t">Start a voice call</div>
-                  <div class="row-d">In the browser, over WebRTC</div>
-                </div>
-                <span class="row-caret"><svg class="ic"><use href="#i-caret"/></svg></span>
-              </div>
-              <div class="row">
                 <span class="row-ic"><svg class="ic"><use href="#i-box"/></svg></span>
                 <div class="row-body">
                   <div class="row-t">Track an order</div>
@@ -1015,18 +1032,20 @@
               </div>
             </div>
 
-            <div class="shell">
-              <div class="shell-h">Your component, in a shell</div>
-              <div class="svc">
-                <span class="dot"></span>
-                <span class="svc-n">API</span>
-                <span class="svc-s">Operational</span>
+            <div class="shell call">
+              <div class="shell-h">Voice call</div>
+              <div class="call-top">
+                <span class="call-av">S</span>
+                <div class="row-body">
+                  <div class="row-t">Support</div>
+                  <div class="call-time">00:42</div>
+                </div>
+                <span class="call-btn"><svg class="ic"><use href="#i-mic"/></svg></span>
+                <span class="call-btn"><svg class="ic"><use href="#i-keypad"/></svg></span>
+                <span class="call-btn call-btn--end"><svg class="ic"><use href="#i-phone"/></svg></span>
               </div>
-              <div class="svc">
-                <span class="dot" style="background: var(--warn)"></span>
-                <span class="svc-n">Webhooks</span>
-                <span class="svc-s">Degraded</span>
-              </div>
+              <div class="wave"><span class="wave-l">Support</span><span class="wave-b wave-b--agent"><i style="height:4px"></i><i style="height:3px"></i><i style="height:6px"></i><i style="height:3px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:3px"></i><i style="height:7px"></i><i style="height:3px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:13px"></i><i style="height:5px"></i><i style="height:7px"></i><i style="height:11px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:7px"></i><i style="height:13px"></i><i style="height:3px"></i><i style="height:10px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:4px"></i><i style="height:7px"></i><i style="height:3px"></i><i style="height:5px"></i></span></div>
+              <div class="wave"><span class="wave-l">You</span><span class="wave-b"><i style="height:3px"></i><i style="height:3px"></i><i style="height:3px"></i><i style="height:3px"></i><i style="height:3px"></i><i style="height:3px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:3px"></i><i style="height:5px"></i><i style="height:4px"></i><i style="height:4px"></i><i style="height:7px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:6px"></i><i style="height:5px"></i><i style="height:7px"></i><i style="height:6px"></i><i style="height:4px"></i><i style="height:7px"></i><i style="height:3px"></i><i style="height:4px"></i><i style="height:5px"></i><i style="height:3px"></i><i style="height:3px"></i><i style="height:3px"></i><i style="height:4px"></i><i style="height:4px"></i><i style="height:3px"></i></span></div>
             </div>
           </div>
 

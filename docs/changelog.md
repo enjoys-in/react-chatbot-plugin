@@ -7,7 +7,17 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
 ---
 
-## v1.28.0 — Home-Screen Voice Calls & Demo Code Panel
+## v2.0.0 — ESM-only, Home-Screen Voice Calls & Docs Site
+
+### Breaking changes
+
+- **ESM-only.** The package now ships a single ES module (`dist/index.mjs`); the CommonJS
+  build is gone. Vite, Next.js, Webpack 5, Bun and other modern bundlers are unaffected. If you
+  load it with `require()`, stay on 1.x: `npm i @enjoys/react-chatbot-plugin@cjs` (or `@^1`).
+- **React is a peer dependency only.** `react` and `react-dom` are no longer installed
+  for you; your app's own React (18 or 19) is used. Most apps already have both.
+- **The home screen shows a call card when `voiceCallPlugin` is installed.** If you use the
+  plugin with a `homeScreen` and don't want the card, set `homeScreen.voiceCall: false`.
 
 ### Fixes
 
@@ -545,7 +555,7 @@ read from a live Messenger's computed styles, not estimated.
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
-| **v1.28.0** | Home-Screen Voice Calls, Demo Code Panel | Component + Fix | Automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; peer-only React; `sideEffects: false` |
+| **v2.0.0** | ESM-only, Home-Screen Voice Calls, Docs Site | Breaking + Component | ESM-only build; peer-only React; automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; docs and copyable code on the demo site |
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
 | **v1.27.3** | Profanity Mask Fixes | Fix | Blocked messages no longer render empty; masks only the matched words, configurable via `mask` |
 | **v1.27.2** | Markdown Rendering Fixes | Fix | `markdownPlugin` no longer prints raw HTML tags; nested emphasis and horizontal rules fixed |

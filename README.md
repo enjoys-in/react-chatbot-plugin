@@ -163,7 +163,7 @@ function App() {
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
-| **v1.28.0** | Home-Screen Voice Calls, Demo Code Panel | Component + Fix | Automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; peer-only React; `sideEffects: false` |
+| **v2.0.0** | ESM-only, Home-Screen Voice Calls, Docs Site | Breaking + Component | ESM-only build; peer-only React; automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; docs and copyable code on the demo site |
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
 | **v1.27.3** | Profanity Mask Fixes | Fix | Blocked messages no longer render empty; masks only the matched words, configurable via `mask` |
 
