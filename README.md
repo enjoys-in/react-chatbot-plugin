@@ -24,6 +24,7 @@
 </p>
 
 <p align="center">
+  <a href="https://react-chatbot-plugin.vercel.app"><b>▶ Live Demo</b></a> ·
   <a href="https://www.npmjs.com/package/@enjoys/react-chatbot-plugin"><b>npm</b></a> ·
   <a href="#quick-start"><b>Quick Start</b></a> ·
   <a href="#documentation"><b>Docs</b></a> ·
@@ -33,6 +34,15 @@
 
 ---
 
+> **[Try the live demo →](https://react-chatbot-plugin.vercel.app)** 23 interactive demos: flows, forms, home screen, live agent and in-browser voice calls.
+
+## Why this one
+
+- **Flows are data, not code.** A whole conversation is one JSON object you can store in a database, version, or generate. You don't need a component tree for every step.
+- **Forms, uploads and validation are built in.** You can collect a lead, a booking or a support ticket inside the chat with no extra library.
+- **53 plugins share one small interface.** AI, webhooks, CRM, persistence, live agent and voice calling all plug in the same way, and writing your own is a single object.
+- **It's a full support widget, not just a bot.** You get a home screen, a messenger tab bar, live-agent handoff over WebSocket or Socket.IO, and browser voice calls. Each is optional.
+- **You pay no per-seat fees and it runs on your own stack.** It's MIT-licensed, so you can self-host it and theme it to match your product.
 
 ## Features
 
@@ -397,6 +407,7 @@ pluginManager?.emitEvent('voice:hangup'); // end it
 | `title` | `string` | — | Call panel heading |
 | `triggerValue` | `string` | `'__voice_call__'` | Quick-reply value that starts a call |
 | `announce` | `boolean` | `true` | Post a bot message for each call stage |
+| `controller` | `VoiceCallController` | — | Share one call with `<VoiceCallCard />` (created when omitted) |
 | `onState` | `(state) => void` | — | Widget state transitions |
 | `onError` | `(error) => void` | — | Validation / call errors |
 
@@ -501,17 +512,41 @@ import { useColorScheme } from '@enjoys/react-chatbot-plugin';
 const mode = useColorScheme('auto');   // 'light' | 'dark'
 ```
 
+### `<VoiceCallCard />`: call from the home screen
+
+A call card for the home screen (or anywhere else). It has a **Start call** button and moves through *Connecting → Ringing*. Once the call is answered it shows a running **timer**, live **audio waveforms** for both you and the agent or IVR, plus **Mute**, **Keypad** (DTMF, for IVR menus) and **End call**. Share one controller between the card and the plugin, and every call is also logged in the chat.
+
+```tsx
+import { ChatBot, createVoiceCall, voiceCallPlugin, VoiceCallCard } from '@enjoys/react-chatbot-plugin';
+
+const voiceCall = createVoiceCall({ publicKey: 'pk_live_xxxxxxxx', apiBase: 'https://voice.yourdomain.com' });
+
+<ChatBot
+  plugins={[voiceCallPlugin({ controller: voiceCall })]}
+  homeScreen={{
+    sections: [{
+      id: 'call',
+      title: 'Voice call',
+      placement: 'above',
+      component: () => <VoiceCallCard controller={voiceCall} agentName="Support" />,
+    }],
+  }}
+/>;
+```
+
+The controller has no UI of its own, so you can build your own call screen with it: `start()`, `hangup()`, `toggleMute()`, `sendDtmf(tone)`, `subscribe()` / `getSnapshot()` (status, muted, connectedAt, digits), and `getLocalStream()` / `getRemoteStream()` for visualisers.
+
 ## Exported Components
 
 All internal components are exported for advanced use cases:
 
-**UI:** `ChatBot`, `ChatHeader`, `ChatInput`, `ChatWindow`, `Launcher`, `MessageBubble`, `MessageList`, `QuickReplies`, `TypingIndicator`, `HomeScreen`, `SlashCommandMenu`, `WelcomeScreen`, `LoginScreen`, `Branding`, `EmojiPicker`, `FileUploadButton`, `FilePreviewList`, `DynamicForm`
+**UI:** `ChatBot`, `ChatHeader`, `ChatInput`, `ChatWindow`, `Launcher`, `MessageBubble`, `MessageList`, `QuickReplies`, `TypingIndicator`, `HomeScreen`, `SlashCommandMenu`, `WelcomeScreen`, `LoginScreen`, `Branding`, `EmojiPicker`, `FileUploadButton`, `FilePreviewList`, `DynamicForm`, `VoiceCallCard`
 
 **Forms:** `TextField`, `SelectField`, `RadioField`, `CheckboxField`, `FileUploadField`
 
 **Icons:** `SendIcon`, `ChatBubbleIcon`, `ChevronDownIcon`, `CloseIcon`, `MinimizeIcon`, `EmojiIcon`, `AttachmentIcon`, `FileIcon`, `ImageIcon`, `RemoveIcon`, `RestartIcon`, `SearchIcon`, `MicIcon`, `StarIcon`, `EditIcon`, `TrashIcon`
 
-**Engine & Core:** `FlowEngine`, `PluginManager`, `BUILT_IN_COMMANDS`, `resolveCommands`, `parseCommand`, `filterCommands`, `commandMenuQuery`, `createEventBus`, `createHeadlessBot`, `LiveAgentAdapter`, `useChat`, `useLiveAgent`, `useColorScheme`, `ChatContext`, `useChatContext`
+**Engine & Core:** `FlowEngine`, `PluginManager`, `BUILT_IN_COMMANDS`, `resolveCommands`, `parseCommand`, `filterCommands`, `commandMenuQuery`, `createEventBus`, `createHeadlessBot`, `createVoiceCall`, `LiveAgentAdapter`, `useChat`, `useLiveAgent`, `useColorScheme`, `ChatContext`, `useChatContext`
 
 **Utilities:** `renderMarkdown`, `formatFieldValue`, `filesFromValue`, `truncateMiddle`
 
@@ -544,4 +579,4 @@ Contributions are welcome! Please open an issue or submit a pull request.
 
 ## License
 
-MIT © [Enjoys](https://github.com/enjoys-in)
+[MIT](./LICENSE) © [Enjoys](https://github.com/enjoys-in)

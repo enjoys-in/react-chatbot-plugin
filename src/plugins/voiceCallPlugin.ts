@@ -1,188 +1,93 @@
 // ─── Voice Call Plugin ───────────────────────────────────────────
-// Bridges the chatbot to @enjoys/voice-widget so a visitor can place a
-// real browser WebRTC call from inside the chat — triggered by a header
-// button, a composer icon, or a quick-reply "Call" option.
+// Lets a visitor place a real browser WebRTC call from the chat through
+// @enjoys/voice-widget (optional dependency, loaded on the first call).
 //
-// A call starts when a `voice:call` event is emitted on the plugin
-// manager (`pluginManager.emitEvent('voice:call')`) or when a quick reply
-// whose value equals `triggerValue` is selected. `voice:hangup` ends it.
-// @enjoys/voice-widget is an optional dependency, loaded on demand.
+// A call starts on a `voice:call` event or a quick reply whose value equals
+// `triggerValue`; `voice:hangup` ends it. Pass the same `controller` to
+// <VoiceCallCard /> to drive the call from the home screen as well.
 
 import type { ChatPlugin, PluginContext, ChatPluginEvent } from '../types/plugin';
+import {
+  createVoiceCall,
+  isCallLive,
+  VoiceCallStatus,
+  type VoiceCallController,
+  type VoiceCallOptions,
+} from '../core/VoiceCall';
 
-/** Minimal shape of the @enjoys/voice-widget runtime this plugin relies on. */
-interface VoiceCallWidget {
-  ready: Promise<unknown>;
-  startCall: () => void | Promise<void>;
-  hangup?: () => void;
-  destroy?: () => void;
-}
-
-interface VoiceWidgetInitOptions {
-  publicKey: string;
-  apiBase?: string;
-  autoButton?: boolean;
-  position?: 'bottom-right' | 'bottom-left';
-  accentColor?: string;
-  title?: string;
-  onState?: (state: string) => void;
-  onError?: (error: Error) => void;
-}
-
-interface VoiceWidgetModule {
-  CallWidget: { init: (options: VoiceWidgetInitOptions) => VoiceCallWidget };
-}
-
-export interface VoiceCallPluginOptions {
-  /** Publishable key (pk_…) bound to your allowed origins. */
-  publicKey?: string;
-  /** Voice API origin, e.g. https://voice.yourdomain.com. */
-  apiBase?: string;
-  /** Button / action accent color forwarded to the widget. */
-  accentColor?: string;
-  /** Panel heading shown by the widget. */
-  title?: string;
+export interface VoiceCallPluginOptions extends VoiceCallOptions {
+  /** Share a controller with <VoiceCallCard />. One is created when omitted. */
+  controller?: VoiceCallController;
   /** Quick-reply value that starts a call when selected (default: '__voice_call__'). */
   triggerValue?: string;
   /** Emit a bot message for each call stage (default: true). */
   announce?: boolean;
-  /** Called on every widget state transition. */
-  onState?: (state: string) => void;
-  /** Called on validation / call errors. */
-  onError?: (error: Error) => void;
 }
 
-// Placeholder credentials — swap for a real pk_… key + API origin in prod.
-const DEFAULT_PUBLIC_KEY = 'pk_live_f4cddb9dee02a555d6fe3db8b07d441b';
-// apiBase is the ORIGIN only — the widget appends /api/n/widget/* itself.
-const DEFAULT_API_BASE = 'https://api.voice.enjoys.in';
+export const VoiceCallEvent = {
+  Call: 'voice:call',
+  Hangup: 'voice:hangup',
+  State: 'voice:state',
+  Error: 'voice:error',
+} as const;
+
+const ANNOUNCEMENTS: Partial<Record<VoiceCallStatus, string>> = {
+  [VoiceCallStatus.Connecting]: '📞 Connecting your call…',
+  [VoiceCallStatus.Ringing]: '📞 Ringing…',
+  [VoiceCallStatus.InCall]: '✅ Call connected.',
+  [VoiceCallStatus.Ended]: '📴 Call ended.',
+};
 
 export function voiceCallPlugin(options: VoiceCallPluginOptions = {}): ChatPlugin {
-  const {
-    publicKey = DEFAULT_PUBLIC_KEY,
-    apiBase = DEFAULT_API_BASE,
-    accentColor,
-    title,
-    triggerValue = '__voice_call__',
-    announce = true,
-    onState,
-    onError,
-  } = options;
+  const { controller: shared, triggerValue = '__voice_call__', announce = true, ...callOptions } = options;
+  const controller = shared ?? createVoiceCall(callOptions);
+  let unsubscribe: (() => void) | undefined;
 
-  let widget: VoiceCallWidget | null = null;
-  let loading: Promise<VoiceCallWidget | null> | null = null;
-  let inCall = false;
-  let starting = false;
+  const watch = (ctx: PluginContext) => {
+    let previous = controller.getSnapshot().status;
+    unsubscribe = controller.subscribe(() => {
+      const { status, error } = controller.getSnapshot();
+      if (status === previous) return;
+      const wasLive = isCallLive(previous);
+      previous = status;
+      ctx.emit(VoiceCallEvent.State, status);
 
-  const say = (ctx: PluginContext, text: string) => {
-    if (announce) ctx.addBotMessage(text);
-  };
-
-  async function ensureWidget(ctx: PluginContext): Promise<VoiceCallWidget | null> {
-    if (widget) return widget;
-    if (loading) return loading;
-
-    loading = (async () => {
-      try {
-        const mod = (await import('@enjoys/voice-widget')) as unknown as VoiceWidgetModule;
-        widget = mod.CallWidget.init({
-          publicKey,
-          apiBase,
-          autoButton: false,
-          accentColor,
-          title,
-          onState: (state) => {
-            ctx.emit('voice:state', state);
-            onState?.(state);
-            if (state === 'ringing') {
-              say(ctx, '📞 Ringing…');
-            } else if (state === 'in-call') {
-              starting = false;
-              inCall = true;
-              say(ctx, '✅ Call connected.');
-            } else if (state === 'ended') {
-              if (inCall || starting) say(ctx, '📴 Call ended.');
-              starting = false;
-              inCall = false;
-            } else if (state === 'error' || state === 'invalid') {
-              starting = false;
-              inCall = false;
-            }
-          },
-          onError: (err) => {
-            ctx.emit('voice:error', err);
-            onError?.(err);
-            starting = false;
-            inCall = false;
-            say(ctx, '⚠️ Sorry, the call could not be connected.');
-          },
-        });
-        await widget.ready;
-        return widget;
-      } catch (err) {
-        onError?.(err as Error);
-        ctx.emit('voice:error', err);
-        widget = null;
-        return null;
-      } finally {
-        loading = null;
+      if (status === VoiceCallStatus.Error) {
+        ctx.emit(VoiceCallEvent.Error, error);
+        if (announce) ctx.addBotMessage('⚠️ Sorry, the call could not be connected.');
+        return;
       }
-    })();
-
-    return loading;
-  }
-
-  async function startCall(ctx: PluginContext) {
-    if (inCall || starting) return;
-    starting = true;
-    say(ctx, '📞 Connecting your call…');
-    const w = await ensureWidget(ctx);
-    if (!w) {
-      starting = false;
-      say(ctx, '⚠️ Voice calling is unavailable right now.');
-      return;
-    }
-    try {
-      await w.startCall();
-    } catch (err) {
-      starting = false;
-      onError?.(err as Error);
-      say(ctx, '⚠️ Sorry, the call could not be started.');
-    }
-  }
-
-  function hangup() {
-    starting = false;
-    inCall = false;
-    widget?.hangup?.();
-  }
+      const text = ANNOUNCEMENTS[status];
+      if (announce && text && (status !== VoiceCallStatus.Ended || wasLive)) ctx.addBotMessage(text);
+    });
+  };
 
   return {
     name: 'voiceCall',
 
-    // No onInit: the widget (and the mic permission prompt) is created lazily
-    // on the first call, so nothing is requested until the user starts one.
+    // The widget (and the mic prompt) is only created on the first call.
+    onInit: watch,
 
-    onEvent(event: ChatPluginEvent, ctx: PluginContext) {
+    onEvent(event: ChatPluginEvent) {
       switch (event.type) {
-        case 'voice:call':
-          void startCall(ctx);
+        case VoiceCallEvent.Call:
+          void controller.start();
           break;
-        case 'voice:hangup':
-          hangup();
+        case VoiceCallEvent.Hangup:
+          controller.hangup();
           break;
         case 'quickReply': {
           const value = (event.payload as { value?: string } | undefined)?.value;
-          if (value === triggerValue) void startCall(ctx);
+          if (value === triggerValue) void controller.start();
           break;
         }
       }
     },
 
     onDestroy() {
-      hangup();
-      widget?.destroy?.();
-      widget = null;
+      unsubscribe?.();
+      if (shared) controller.hangup();
+      else controller.destroy();
     },
   };
 }

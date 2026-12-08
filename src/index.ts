@@ -19,6 +19,8 @@ export { LoginScreen } from './components/LoginScreen';
 export { Branding } from './components/Branding';
 export { EmojiPicker } from './components/EmojiPicker';
 export { FileUploadButton, FilePreviewList } from './components/FileUpload';
+export { VoiceCallCard } from './components/VoiceCallCard';
+export type { VoiceCallCardProps } from './components/VoiceCallCard';
 
 // ─── Icons ───────────────────────────────────────────────────────
 export {
@@ -46,6 +48,8 @@ export { createEventBus } from './core/EventBus';
 export type { EventBus, EventHandler } from './core/EventBus';
 export { createHeadlessBot } from './core/HeadlessBot';
 export type { HeadlessBot, HeadlessBotOptions } from './core/HeadlessBot';
+export { createVoiceCall, isCallLive, VoiceCallStatus } from './core/VoiceCall';
+export type { VoiceCallController, VoiceCallOptions, VoiceCallSnapshot } from './core/VoiceCall';
 
 // ─── Plugins (built-in) ─────────────────────────────────────────
 export {
@@ -102,6 +106,7 @@ export {
   bookingPlugin,
   locationPlugin,
   voiceCallPlugin,
+  VoiceCallEvent,
 } from './plugins';
 export type { VoiceCallPluginOptions } from './plugins';
 

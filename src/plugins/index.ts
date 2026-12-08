@@ -91,5 +91,5 @@ export { bookingPlugin } from './bookingPlugin';
 export { locationPlugin } from './locationPlugin';
 
 // ─── Voice & Calling ────────────────────────────────────────────
-export { voiceCallPlugin } from './voiceCallPlugin';
+export { voiceCallPlugin, VoiceCallEvent } from './voiceCallPlugin';
 export type { VoiceCallPluginOptions } from './voiceCallPlugin';

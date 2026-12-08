@@ -47,6 +47,11 @@ const GLOBAL_STYLES = `
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes cb-call-ring {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cb-call-ring, #1FAD66) 45%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+
 @keyframes cb-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(223, 32, 32, 0.4); }
   50%      { box-shadow: 0 0 0 6px rgba(223, 32, 32, 0); }
