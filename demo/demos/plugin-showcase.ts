@@ -4,7 +4,7 @@ import {
   // Communication
   crmPlugin, emailPlugin, syncPlugin,
   // Intelligence
-  aiPlugin, intentPlugin, validationPlugin, markdownPlugin, mediaPlugin, i18nPlugin,
+  aiChatPlugin, intentPlugin, validationPlugin, markdownPlugin, mediaPlugin, i18nPlugin,
   // UX
   typingPlugin, autoReplyPlugin, soundPlugin, pushPlugin, themePlugin, componentPlugin,
   // Security
@@ -110,7 +110,7 @@ const demo: DemoConfig = {
     syncPlugin({ endpoint: MOCK_API, syncInterval: 0 }),
 
     // ─── Intelligence ────────────────────────────
-    aiPlugin({ provider: 'custom', endpoint: MOCK_API, shouldRespond: () => false }),
+    aiChatPlugin({ endpoint: MOCK_API, shouldRespond: () => false }),
     intentPlugin({
       rules: [
         { intent: 'greeting', patterns: ['hello', 'hi', 'hey'], matchType: 'contains' },

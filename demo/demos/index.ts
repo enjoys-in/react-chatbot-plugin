@@ -17,6 +17,7 @@ import customFields from './custom-fields';
 import keywordFallback from './keyword-fallback';
 import inputValidation from './input-validation';
 import pluginShowcase from './plugin-showcase';
+import aiChat from './ai-chat';
 import customizeChat from './customize-chat';
 import liveAgent from './live-agent';
 import markdownRendering from './markdown-rendering';
@@ -50,6 +51,7 @@ export const allDemos = [
   customFields,
   customizeChat,
   // Plugins
+  aiChat,
   pluginShowcase,
   // Live Agent
   liveAgent,

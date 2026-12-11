@@ -385,6 +385,7 @@ export function useChat() {
     }
     flowStartedRef.current = false;
     dispatch({ type: ChatActionType.ResetChat });
+    pluginsRef.current?.emitEvent('restart');
     revokeObjectUrls();
     // Re-start the flow after reset
     if (engine) {
@@ -694,13 +695,13 @@ export function useChat() {
         flowRef.current.mergeData(data);
       }
 
-      // Look up form config for friendly labels
+      const currentStep = flowRef.current && stateRef.current.currentStepId
+        ? flowRef.current.getStep(stateRef.current.currentStepId)
+        : undefined;
       const formConfig =
-        propsRef.current.loginForm?.id === formId
-          ? propsRef.current.loginForm
-          : flowRef.current && stateRef.current.currentStepId
-            ? flowRef.current.getStep(stateRef.current.currentStepId)?.form
-            : undefined;
+        (messageId ? stateRef.current.messages.find((m) => m.id === messageId)?.form : undefined)
+        ?? (propsRef.current.loginForm?.id === formId ? propsRef.current.loginForm : undefined)
+        ?? (currentStep?.form?.id === formId ? currentStep.form : undefined);
 
       // Build field name → { label, optionMap } lookup
       const fieldMeta = new Map<string, { label: string; optionMap?: Map<string, string> }>();
@@ -740,6 +741,7 @@ export function useChat() {
         text: summaryLines.join('\n'),
         ...(attachments.length > 0 ? { attachments } : {}),
         formData: data,
+        metadata: { formId },
         timestamp: Date.now(),
       };
       const plugins = pluginsRef.current;
@@ -749,17 +751,16 @@ export function useChat() {
 
       await propsRef.current.callbacks?.onFormSubmit?.(formId, data);
 
-      // Advance flow
-      const currentStepId = stateRef.current.currentStepId;
-      if (flowRef.current && currentStepId) {
-        const step = flowRef.current.getStep(currentStepId);
-        if (step) {
-          const nextId = flowRef.current.resolveNext(step);
-          if (nextId) {
-            processFlowStep(nextId);
-          } else {
-            endFlow();
-          }
+      // Forms sent by plugins (e.g. an AI agent) must not advance the flow
+      const step = flowRef.current && stateRef.current.currentStepId
+        ? flowRef.current.getStep(stateRef.current.currentStepId)
+        : undefined;
+      if (flowRef.current && step?.form?.id === formId) {
+        const nextId = flowRef.current.resolveNext(step);
+        if (nextId) {
+          processFlowStep(nextId);
+        } else {
+          endFlow();
         }
       }
     },

@@ -24,7 +24,7 @@ import { ChatBot, analyticsPlugin, persistencePlugin } from '@enjoys/react-chatb
 |----------|---------|
 | **Core** | analyticsPlugin, webhookPlugin, persistencePlugin, loggerPlugin |
 | **Communication** | crmPlugin, emailPlugin, syncPlugin |
-| **Intelligence** | aiPlugin, intentPlugin, validationPlugin, markdownPlugin, mediaPlugin, i18nPlugin |
+| **Intelligence** | aiChatPlugin, intentPlugin, validationPlugin, markdownPlugin, mediaPlugin, i18nPlugin |
 | **UX** | typingPlugin, autoReplyPlugin, soundPlugin, pushPlugin, themePlugin, componentPlugin |
 | **Security** | authPlugin, rateLimitPlugin |
 | **Agent** | agentPlugin, transferPlugin, liveAgentPlugin, whisperPlugin |
@@ -142,20 +142,98 @@ syncPlugin({
 
 ## Intelligence Plugins
 
-### aiPlugin
+### aiChatPlugin
 
-AI-powered responses via OpenAI, Anthropic, or custom endpoints.
+Chat with an AI that streams its reply over **Server-Sent Events**. The bot bubble fills in
+token by token. The AI can also send a form, quick replies or cards, and form answers go back
+to it.
 
 ```tsx
-aiPlugin({
-  provider: 'openai',   // 'openai' | 'anthropic' | 'custom'
-  apiKey: 'sk-...',
-  model: 'gpt-4',
-  systemPrompt: 'You are a helpful assistant.',
-  endpoint: 'https://custom-ai.example.com/chat', // for 'custom' provider
-  timeout: 30000,
-})
+import { ChatBot, aiChatPlugin } from '@enjoys/react-chatbot-plugin';
+
+<ChatBot
+  markdown
+  plugins={[
+    aiChatPlugin({
+      endpoint: '/api/chat',                       // your backend, answers with text/event-stream
+      headers: async () => ({ Authorization: `Bearer ${await getToken()}` }),
+      systemPrompt: 'You are a helpful support assistant.',
+      greeting: { text: 'Hi! How can I help?', quickReplies: [{ label: 'Pricing', value: 'pricing' }] },
+    }),
+  ]}
+/>
 ```
+
+The plugin POSTs this JSON to `endpoint`:
+
+```json
+{
+  "messages": [
+    { "role": "system", "content": "You are a helpful support assistant." },
+    { "role": "user", "content": "Start a trial" },
+    { "role": "user", "content": "Email: ada@company.com", "form": { "id": "signup", "data": { "email": "ada@company.com" } } }
+  ],
+  "data": {},
+  "sessionId": "optional"
+}
+```
+
+Your server answers with `Content-Type: text/event-stream` and these events:
+
+| Event | `data` | Effect |
+| --- | --- | --- |
+| `delta` (or none) | `{"text": "..."}`, a JSON string, or plain text | Appends text to the reply |
+| `form` | a `FormConfig` | Shows a form under the reply |
+| `quick_replies` | `[{ "label", "value" }]` | Shows quick-reply buttons |
+| `cards` | `CarouselCard[]` | Shows a carousel |
+| `error` | `{"message": "..."}` | Ends the reply and shows `errorMessage` |
+| `done` | anything | Ends the reply (`data: [DONE]` works too) |
+
+A minimal Node/Express server that proxies OpenAI:
+
+```ts
+app.post('/api/chat', async (req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+  const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+
+  const stream = await openai.chat.completions.create({ model: 'gpt-4o-mini', messages: req.body.messages, stream: true });
+  for await (const part of stream) {
+    const text = part.choices[0]?.delta?.content;
+    if (text) send('delta', { text });
+  }
+  send('done', {});
+  res.end();
+});
+```
+
+The default parser also reads raw OpenAI chat-completion and Anthropic Messages streams. You can
+relay those unchanged, or pass `parseEvent` for any other format.
+
+**When it answers.** By default the AI answers typed text and quick-reply clicks while no flow
+step is waiting and no live agent is connected. Answers to forms the AI sent always go back to
+it; flow forms never do. Use `shouldRespond(message, ctx)` to change this. Don't combine it with
+`fallbackMessage` or `greetingResponse`, or both will reply.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `endpoint` | — | URL that receives the POST and streams SSE back |
+| `headers` | — | Object, or a function (may be async) returning one |
+| `body` | — | `(request) => body` to reshape the request |
+| `parseEvent` | `parseAiChatEvent` | `(event) => chunk \| chunk[] \| null` |
+| `systemPrompt` | — | Sent first as a `system` message |
+| `greeting` | — | Opening bot message in an empty chat and after a restart |
+| `sessionId` | — | Passed through in the request |
+| `maxHistory` | `20` | Most history messages sent per request |
+| `shouldRespond` | see above | `(message, ctx) => boolean` |
+| `idleTimeout` | `30000` | Abort when the stream is silent this long (ms) |
+| `credentials` | — | `fetch` credentials mode, e.g. `'include'` for cookies |
+| `errorMessage` | `"Sorry, something went wrong. Please try again."` | Shown when a request fails |
+| `fetch` | global `fetch` | Custom fetch, e.g. for tests or a mock backend |
+| `onComplete` / `onError` | — | Called with the finished reply / the error |
+
+Emit `AiChatEvent.Stop` (`'ai:stop'`) on the plugin bus to stop the current reply. Sending a new
+message also stops it. The plugin emits `ai:start`, `ai:end` and `ai:error`. While a reply
+streams, its message has `metadata.streaming === true`.
 
 ### intentPlugin
 
@@ -922,7 +1000,12 @@ Methods available in the plugin context (`PluginContext`):
 | Method | Description |
 |--------|-------------|
 | `sendMessage(text)` | Send a user message |
-| `addBotMessage(text)` | Add a bot message |
+| `addBotMessage(text, extras?)` | Add a bot message; `extras` can carry `form`, `quickReplies` or `cards` |
+| `addMessage(message)` | Add a message right away and return its id |
+| `updateMessage(id, updates)` | Patch a message, e.g. to stream text into it |
+| `setTyping(on)` | Show or hide the typing indicator |
+| `getCurrentStep()` | Id of the active flow step, or `null` |
+| `isLiveAgent()` | Whether a live agent owns the conversation |
 | `getMessages()` | Get all messages |
 | `getData()` | Get collected data |
 | `setData(key, value)` | Set a data value |

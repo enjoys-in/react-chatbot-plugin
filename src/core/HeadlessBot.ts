@@ -20,7 +20,7 @@ export interface HeadlessBot {
   /** Send a user message into the bot */
   sendMessage: (text: string) => Promise<void>;
   /** Programmatically add a bot message */
-  addBotMessage: (text: string) => void;
+  addBotMessage: (text: string, extras?: Partial<ChatMessage>) => void;
   /** Get all messages in the conversation */
   getMessages: () => ChatMessage[];
   /** Get collected data */
@@ -70,7 +70,21 @@ export function createHeadlessBot(options: HeadlessBotOptions = {}): HeadlessBot
   // Build plugin context
   const ctx: PluginContext = {
     sendMessage: (text) => bot.sendMessage(text),
-    addBotMessage: (text) => bot.addBotMessage(text),
+    addBotMessage: (text, extras) => bot.addBotMessage(text, extras),
+    addMessage: (message) => {
+      const msg: ChatMessage = { timestamp: Date.now(), ...message, id: message.id ?? uid() };
+      addMessage(msg);
+      return msg.id;
+    },
+    updateMessage: (id, updates) => {
+      const index = messages.findIndex((m) => m.id === id);
+      if (index === -1) return;
+      messages[index] = { ...messages[index], ...updates };
+      bus.emit('messageUpdate', messages[index]);
+    },
+    setTyping: (typing) => { bus.emit('typing', typing); },
+    getCurrentStep: () => currentStepId,
+    isLiveAgent: () => false,
     getMessages: () => [...messages],
     getData: () => ({ ...data }),
     setData: (key, value) => { data[key] = value; },
@@ -155,12 +169,13 @@ export function createHeadlessBot(options: HeadlessBotOptions = {}): HeadlessBot
       }
     },
 
-    addBotMessage(text: string) {
+    addBotMessage(text: string, extras?: Partial<ChatMessage>) {
       const msg: ChatMessage = {
         id: uid(),
         sender: 'bot',
         text,
         timestamp: Date.now(),
+        ...extras,
       };
       addMessage(msg);
     },

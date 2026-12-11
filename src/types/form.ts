@@ -52,6 +52,8 @@ export interface FormConfig {
   description?: string;
   fields: FormFieldConfig[];
   submitLabel?: string;
+  /** Keep unsubmitted values when the form unmounts (tab switch, search, reload). Password and file fields are never stored. Default: true */
+  persist?: boolean;
 }
 
 // ─── Custom Form Field Renderer Types ────────────────────────────

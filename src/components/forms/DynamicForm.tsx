@@ -1,11 +1,34 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import type { FormConfig, FormFieldConfig } from '../../types';
-import type { FormFieldRenderMap } from '../../types/form';
+import type { FormFieldRenderMap, FormFieldType } from '../../types/form';
+import { createStorageAdapter, safeJsonParse, type StorageAdapter } from '../../plugins/utils/storage';
 import { TextField } from './TextField';
 import { SelectField } from './SelectField';
 import { RadioField } from './RadioField';
 import { CheckboxField } from './CheckboxField';
 import { FileUploadField } from './FileUploadField';
+
+const DRAFT_KEY_PREFIX = 'chatbot_form_draft:';
+const UNPERSISTED_FIELD_TYPES: ReadonlySet<FormFieldType> = new Set<FormFieldType>(['password', 'file']);
+let draftStoreInstance: StorageAdapter | undefined;
+function draftStore(): StorageAdapter {
+  if (!draftStoreInstance) {
+    try {
+      draftStoreInstance = createStorageAdapter('session');
+    } catch {
+      draftStoreInstance = { get: () => null, set: () => {}, remove: () => {} };
+    }
+  }
+  return draftStoreInstance;
+}
+
+function persistableValues(fields: FormFieldConfig[], values: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const field of fields) {
+    if (!UNPERSISTED_FIELD_TYPES.has(field.type)) out[field.name] = values[field.name];
+  }
+  return out;
+}
 
 interface DynamicFormProps {
   config: FormConfig;
@@ -13,6 +36,8 @@ interface DynamicFormProps {
   primaryColor: string;
   renderFormField?: FormFieldRenderMap;
   submitted?: boolean;
+  /** Storage key for this form instance's draft (e.g. the message id) */
+  draftKey?: string;
 }
 
 export const DynamicForm: React.FC<DynamicFormProps> = ({
@@ -21,7 +46,10 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
   primaryColor,
   renderFormField,
   submitted: initiallySubmitted = false,
+  draftKey,
 }) => {
+  const storageKey = draftKey && config.persist !== false ? DRAFT_KEY_PREFIX + draftKey : undefined;
+
   const [values, setValues] = useState<Record<string, unknown>>(() => {
     const init: Record<string, unknown> = {};
     for (const field of config.fields) {
@@ -35,11 +63,19 @@ export const DynamicForm: React.FC<DynamicFormProps> = ({
         init[field.name] = '';
       }
     }
-    return init;
+    if (!storageKey || initiallySubmitted) return init;
+    const draft = safeJsonParse<Record<string, unknown>>(draftStore().get(storageKey), {});
+    return { ...init, ...persistableValues(config.fields, draft) };
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(initiallySubmitted);
+
+  useEffect(() => {
+    if (!storageKey) return;
+    if (submitted) draftStore().remove(storageKey);
+    else draftStore().set(storageKey, JSON.stringify(persistableValues(config.fields, values)));
+  }, [storageKey, submitted, values, config.fields]);
 
   const setValue = useCallback((name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));

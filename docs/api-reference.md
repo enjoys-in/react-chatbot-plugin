@@ -95,7 +95,7 @@ All exported types, components, and utilities.
 | `crmPlugin` | CRM endpoint integration |
 | `emailPlugin` | Email triggers via API |
 | `syncPlugin` | Bidirectional backend sync |
-| `aiPlugin` | AI responses (OpenAI/Anthropic/custom) |
+| `aiChatPlugin` | Streaming AI chat over SSE; the AI can send forms and quick replies |
 | `intentPlugin` | Rule-based intent detection |
 | `validationPlugin` | Profanity filter, HTML sanitizer |
 | `markdownPlugin` | Markdown-to-HTML for bot messages |
@@ -527,6 +527,7 @@ interface FormConfig {
   description?: string;
   fields: FormFieldConfig[];
   submitLabel?: string;
+  persist?: boolean;            // keep unsubmitted values across tab switches (default true)
 }
 ```
 

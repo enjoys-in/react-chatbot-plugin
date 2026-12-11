@@ -6,8 +6,18 @@ import type { ChatMessage } from './message';
 export interface PluginContext {
   /** Send a message programmatically */
   sendMessage: (text: string) => void;
-  /** Add a bot message */
-  addBotMessage: (text: string) => void;
+  /** Add a bot message, optionally with a form, quick replies or cards */
+  addBotMessage: (text: string, extras?: Partial<ChatMessage>) => void;
+  /** Add a message right away and return its id — use with updateMessage to stream content */
+  addMessage: (message: Partial<ChatMessage> & Pick<ChatMessage, 'sender'>) => string;
+  /** Patch a message already in the thread */
+  updateMessage: (id: string, updates: Partial<ChatMessage>) => void;
+  /** Show or hide the typing indicator */
+  setTyping: (typing: boolean) => void;
+  /** Id of the active flow step, or null when no flow step is waiting */
+  getCurrentStep: () => string | null;
+  /** True while a live agent session owns the conversation */
+  isLiveAgent: () => boolean;
   /** Get all messages */
   getMessages: () => ChatMessage[];
   /** Get collected data */

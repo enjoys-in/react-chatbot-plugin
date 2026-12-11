@@ -8,7 +8,10 @@ export { crmPlugin } from './crmPlugin';
 export { emailPlugin } from './emailPlugin';
 
 // ─── AI & Automation ─────────────────────────────────────────────
-export { aiPlugin } from './aiPlugin';
+export { aiChatPlugin, parseAiChatEvent, AiChatSseEvent, AiChatEvent, AiChatRole } from './aiChatPlugin';
+export type { AiChatPluginOptions, AiChatChunk, AiChatRequest, AiChatHistoryMessage } from './aiChatPlugin';
+export { readSseStream } from './utils/sse';
+export type { SseEvent } from './utils/sse';
 export { intentPlugin } from './intentPlugin';
 
 // ─── Messaging Enhancements ─────────────────────────────────────

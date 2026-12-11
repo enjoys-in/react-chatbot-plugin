@@ -58,7 +58,12 @@ export {
   webhookPlugin,
   crmPlugin,
   emailPlugin,
-  aiPlugin,
+  aiChatPlugin,
+  parseAiChatEvent,
+  AiChatSseEvent,
+  AiChatEvent,
+  AiChatRole,
+  readSseStream,
   intentPlugin,
   typingPlugin,
   autoReplyPlugin,
@@ -109,7 +114,7 @@ export {
   VoiceCallEvent,
   getVoiceCall,
 } from './plugins';
-export type { VoiceCallPluginOptions } from './plugins';
+export type { VoiceCallPluginOptions, AiChatPluginOptions, AiChatChunk, AiChatRequest, AiChatHistoryMessage, SseEvent } from './plugins';
 
 // ─── Hooks ───────────────────────────────────────────────────────
 export { useChat } from './hooks/useChat';

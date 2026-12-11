@@ -158,6 +158,7 @@ The raw data (`{ company: 'Acme', team_size: '2-10', industry: 'health' }`) is p
 | `description` | `string` | Optional description text |
 | `fields` | `FormFieldConfig[]` | Array of field configs |
 | `submitLabel` | `string` | Submit button text |
+| `persist` | `boolean` | Keep what the user typed if the form unmounts (tab switch, search, closing the widget). Password and file fields are never stored. Default `true` |
 
 ## Custom Form Field Renderers
 

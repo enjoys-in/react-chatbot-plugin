@@ -137,12 +137,21 @@ export function ChatBot<
             payload: { id: uid(), sender: 'user', text, timestamp: Date.now() },
           });
         },
-        addBotMessage: (text) => {
+        addBotMessage: (text, extras) => {
           dispatch({
             type: ChatActionType.AddMessage,
-            payload: { id: uid(), sender: 'bot', text, timestamp: Date.now() },
+            payload: { id: uid(), sender: 'bot', text, timestamp: Date.now(), ...extras },
           });
         },
+        addMessage: (message) => {
+          const id = message.id ?? uid();
+          dispatch({ type: ChatActionType.AddMessage, payload: { timestamp: Date.now(), ...message, id } });
+          return id;
+        },
+        updateMessage: (id, updates) => dispatch({ type: ChatActionType.UpdateMessage, payload: { id, updates } }),
+        setTyping: (typing) => dispatch({ type: ChatActionType.SetTyping, payload: typing }),
+        getCurrentStep: () => stateRef.current.currentStepId,
+        isLiveAgent: () => stateRef.current.isLiveAgent,
         getMessages: () => stateRef.current.messages,
         getData: () => stateRef.current.collectedData,
         setData: (key, value) => dispatch({ type: ChatActionType.SetData, payload: { [key]: value } }),

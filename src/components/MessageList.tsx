@@ -89,6 +89,7 @@ const MessageItem = memo(function MessageItem({
             primaryColor={primaryColor}
             renderFormField={renderFormField}
             submitted={!!msg.metadata?.submitted}
+            draftKey={msg.id}
           />
         </div>
       )}

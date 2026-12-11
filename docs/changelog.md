@@ -7,6 +7,35 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
 ---
 
+## v3.0.0 — Streaming AI Chat & Persistent Form Drafts
+
+### Breaking changes
+
+- **`aiPlugin` is removed.** Use `aiChatPlugin`: point `endpoint` at your backend and stream
+  the reply back as SSE. Your API key then stays on the server, not in the browser. To relay
+  OpenAI or Anthropic directly, pass `body` to shape the provider request; their streams are
+  parsed as they are.
+
+### New
+
+- **`aiChatPlugin`** — chat with an AI that streams its reply over Server-Sent Events. The AI can
+  also send forms, quick replies and cards, and form answers go back to it. Reads OpenAI and
+  Anthropic streams as well as its own event format. See [Plugins](./plugins.md#aichatplugin).
+- **Form drafts persist.** Values typed into a form survive switching tabs, a search that hides
+  the message, and closing the widget. Password and file fields are never stored. Opt out per
+  form with `persist: false`.
+- `PluginContext` gains `addMessage`, `updateMessage`, `setTyping`, `getCurrentStep` and
+  `isLiveAgent`, and `addBotMessage` takes optional extras (`form`, `quickReplies`, `cards`).
+  Code that builds its own `PluginContext` object, e.g. a test mock, must add these.
+- Plugins receive a `restart` event when the session restarts.
+
+### Fixes
+
+- Submitting a form that a plugin sent no longer advances the flow. Field labels in the
+  submission summary now come from the submitted form itself.
+
+---
+
 ## v2.0.0 — ESM-only, Home-Screen Voice Calls & Docs Site
 
 ### Breaking changes
@@ -559,6 +588,7 @@ read from a live Messenger's computed styles, not estimated.
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
+| **v3.0.0** | Streaming AI Chat (SSE), Persistent Form Drafts | Breaking + Plugin | `aiChatPlugin` streams AI replies over SSE and can send forms, quick replies and cards; `aiPlugin` removed; form drafts survive tab switches; plugins can add, update and stream messages |
 | **v2.0.0** | ESM-only, Home-Screen Voice Calls, Docs Site | Breaking + Component | ESM-only build; peer-only React; automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; docs and copyable code on the demo site |
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
 | **v1.27.3** | Profanity Mask Fixes | Fix | Blocked messages no longer render empty; masks only the matched words, configurable via `mask` |

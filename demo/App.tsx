@@ -5,7 +5,7 @@ import {
   CheckCircle, ArrowsClockwise, MapTrifold, XCircle, ShoppingCart, MagicWand, Key,
   PuzzlePiece, Palette, SlidersHorizontal, Plug, Headset, MarkdownLogo, Trophy,
   Package, NotePencil, Lightning, SquaresFour, Heart, GithubLogo, Phone, House,
-  ChatsCircle, ChatCircleDots, CaretRight,
+  ChatsCircle, ChatCircleDots, CaretRight, Sparkle,
   type Icon, type IconProps,
 } from '@phosphor-icons/react';
 import { allDemos, categories } from './demos';
@@ -76,6 +76,7 @@ const demoIcons: Record<string, Icon> = {
   'custom-components': PuzzlePiece,
   'custom-fields': Palette,
   'customize-chat': SlidersHorizontal,
+  'ai-chat': Sparkle,
   'plugin-showcase': Plug,
   'live-agent': Headset,
   'markdown-rendering': MarkdownLogo,
