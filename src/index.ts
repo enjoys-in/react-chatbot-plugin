@@ -21,6 +21,10 @@ export { EmojiPicker } from './components/EmojiPicker';
 export { FileUploadButton, FilePreviewList } from './components/FileUpload';
 export { VoiceCallCard } from './components/VoiceCallCard';
 export type { VoiceCallCardProps } from './components/VoiceCallCard';
+export { VoiceOrb } from './components/VoiceOrb';
+export type { VoiceOrbProps } from './components/VoiceOrb';
+export { RatingCard } from './components/RatingCard';
+export { ConversationList, ConversationItem } from './components/ConversationList';
 
 // ─── Icons ───────────────────────────────────────────────────────
 export {
@@ -114,12 +118,15 @@ export {
   VoiceCallEvent,
   getVoiceCall,
 } from './plugins';
-export type { VoiceCallPluginOptions, AiChatPluginOptions, AiChatChunk, AiChatRequest, AiChatHistoryMessage, SseEvent } from './plugins';
+export type { RatingPluginOptions, RatingTrigger, VoiceCallPluginOptions, AiChatPluginOptions, AiChatChunk, AiChatRequest, AiChatHistoryMessage, SseEvent } from './plugins';
 
 // ─── Hooks ───────────────────────────────────────────────────────
 export { useChat } from './hooks/useChat';
 export { useLiveAgent } from './hooks/useLiveAgent';
 export { useColorScheme } from './hooks/useColorScheme';
+export { useConversations, ConversationEvent } from './hooks/useConversations';
+export { useRotatingIndex } from './hooks/useRotatingIndex';
+export type { RotatingIndexOptions } from './hooks/useRotatingIndex';
 
 // ─── Context ─────────────────────────────────────────────────────
 export { ChatContext, useChatContext } from './context/ChatContext';
@@ -141,7 +148,9 @@ export {
 } from './styles/theme';
 
 // ─── Utilities ───────────────────────────────────────────────────
-export { renderMarkdown } from './utils/markdown';
+export { renderMarkdown, sanitizeLinkUrl } from './utils/markdown';
+export { formatConversationDate } from './utils/conversations';
+export { notificationItems, formatElapsed } from './utils/launcherNotification';
 export { formatFieldValue, filesFromValue, truncateMiddle } from './utils/helpers';
 
 // ─── Types ───────────────────────────────────────────────────────
@@ -195,6 +204,7 @@ export type {
   SlashCommand,
   SlashCommandContext,
   LauncherNotificationConfig,
+  LauncherNotificationItem,
   LauncherNotificationSlotProps,
   FormConfig,
   FormFieldConfig,
@@ -213,9 +223,19 @@ export type {
   ChatPluginEvent,
   ChatIconMap,
   MarkdownOptions,
+  MessageRating,
+  RatingCardProps,
+  RatingCardSlotProps,
+  ConversationSummary,
+  ConversationItemProps,
+  ConversationListProps,
+  ConversationListSlotProps,
+  ConversationItemSlotProps,
+  ConversationsConfig,
+  VoiceCallConsent,
   LiveAgentConfig,
   LiveAgentEvents,
   AgentInfo,
   ResolvedLiveAgentEvents,
 } from './types';
-export { DEFAULT_LIVE_AGENT_EVENTS } from './types';
+export { DEFAULT_LIVE_AGENT_EVENTS, ChatLayout, RatingStatus, RatingEvent, ConversationView } from './types';
