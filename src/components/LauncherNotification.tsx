@@ -1,8 +1,13 @@
-import React from 'react';
-import type { CSSProperties } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties, FocusEvent, KeyboardEvent } from 'react';
 import type { LauncherNotificationConfig } from '../types/config';
 import { CloseIcon } from './icons';
 import { inkLayers, motion, typography } from '../styles/theme';
+import { useRotatingIndex } from '../hooks/useRotatingIndex';
+import { formatElapsed, notificationItems } from '../utils/launcherNotification';
+
+const DEFAULT_INTERVAL_MS = 4000;
+const CLOCK_TICK_MS = 30 * 1000;
 
 interface LauncherNotificationProps {
   config: LauncherNotificationConfig;
@@ -37,18 +42,31 @@ export const LauncherNotification: React.FC<LauncherNotificationProps> = ({
   zIndex,
 }) => {
   const {
-    heading,
-    message,
-    avatar,
-    sender,
-    timestamp = 'Just now',
     showClose = true,
     openOnClick = true,
     backgroundColor,
     textColor,
     maxWidth = '340px',
     style,
+    interval = DEFAULT_INTERVAL_MS,
+    loop = true,
   } = config;
+
+  const items = useMemo(() => notificationItems(config), [config]);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const index = useRotatingIndex(items.length, { interval, loop, paused: hovered || focused });
+  const { heading, message, avatar, sender, timestamp } = items[index];
+
+  const [shownAt] = useState(() => Date.now());
+  const [now, setNow] = useState(shownAt);
+  const tracksTime = items.some((item) => item.timestamp == null);
+  useEffect(() => {
+    if (!tracksTime) return;
+    const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(timer);
+  }, [tracksTime]);
+  const timeLabel = timestamp ?? formatElapsed(now - shownAt);
 
   const bg = backgroundColor ?? (isDark ? '#14161A' : '#FFFFFF');
   // Derived from `bg`, not from `isDark` — otherwise a custom backgroundColor
@@ -81,6 +99,17 @@ export const LauncherNotification: React.FC<LauncherNotificationProps> = ({
     ...style,
   };
 
+  const onBodyKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
+  const onBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+  };
+
   const renderAvatar = () => {
     if (typeof avatar === 'string') {
       return (
@@ -110,37 +139,53 @@ export const LauncherNotification: React.FC<LauncherNotificationProps> = ({
     );
   };
 
+  // The close button sits beside the clickable body, not inside it: nested, its
+  // Enter/Space bubbled to the body's key handler and opened the chat instead.
   return (
     <div
-      role={openOnClick ? 'button' : undefined}
-      tabIndex={openOnClick ? 0 : undefined}
-      onClick={() => openOnClick && onClick()}
-      onKeyDown={(e) => {
-        if (openOnClick && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          onClick();
-        }
-      }}
+      data-cb-launcher-notification=""
+      onClick={openOnClick ? onClick : undefined}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={onBlur}
       style={cardStyle}
     >
-      {renderAvatar()}
+      <div
+        role={openOnClick ? 'button' : undefined}
+        tabIndex={openOnClick ? 0 : undefined}
+        onKeyDown={openOnClick ? onBodyKeyDown : undefined}
+        style={{ display: 'flex', gap: '12px', minWidth: 0, flex: 1, outlineOffset: 4, borderRadius: 8 }}
+      >
+        {renderAvatar()}
 
-      <div style={{ minWidth: 0, flex: 1 }}>
-        {heading != null && (
-          <div style={{ ...typography.title, marginBottom: 4 }}>{heading}</div>
-        )}
-        {message != null && (
-          <div style={{ ...typography.body, color: mutedFg }}>{message}</div>
-        )}
-        {(sender || timestamp) && (
-          <div style={{ ...typography.meta, color: mutedFg, marginTop: 8 }}>
-            {sender ? `${sender} • ${timestamp}` : timestamp}
-          </div>
-        )}
+        <div
+          key={index}
+          data-cb-animate=""
+          data-cb-slide={index}
+          style={{
+            minWidth: 0,
+            flex: 1,
+            animation: items.length > 1 ? `cb-fade-in ${motion.enter}` : undefined,
+          }}
+        >
+          {heading != null && (
+            <div style={{ ...typography.title, marginBottom: 4 }}>{heading}</div>
+          )}
+          {message != null && (
+            <div style={{ ...typography.body, color: mutedFg }}>{message}</div>
+          )}
+          {(sender || timeLabel) && (
+            <div style={{ ...typography.meta, color: mutedFg, marginTop: 8 }}>
+              {sender && timeLabel ? `${sender} • ${timeLabel}` : sender || timeLabel}
+            </div>
+          )}
+        </div>
       </div>
 
       {showClose && (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onDismiss();

@@ -250,6 +250,8 @@ export function ChatBot<
   const notifEnabled = showLauncher && !!notifCfg && notifCfg.enabled !== false;
   const [showNotif, setShowNotif] = useState(false);
   const [notifDismissed, setNotifDismissed] = useState(false);
+  // Bumped on each hide so `showOnce: false` re-arms the delay timer.
+  const [notifCycle, setNotifCycle] = useState(0);
 
   useEffect(() => {
     if (!notifEnabled || notifDismissed || state.isOpen) {
@@ -259,18 +261,30 @@ export function ChatBot<
     const delay = notifCfg?.delay ?? 3000;
     const timer = setTimeout(() => setShowNotif(true), delay);
     return () => clearTimeout(timer);
-  }, [notifEnabled, notifDismissed, state.isOpen, notifCfg?.delay]);
+  }, [notifEnabled, notifDismissed, state.isOpen, notifCfg?.delay, notifCycle]);
 
   useEffect(() => {
     if (showNotif) notifCfg?.onShow?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showNotif]);
 
-  const dismissNotif = useCallback(() => {
+  const hideNotif = useCallback(() => {
     setShowNotif(false);
     if (notifCfg?.showOnce !== false) setNotifDismissed(true);
+    else setNotifCycle((c) => c + 1);
+  }, [notifCfg?.showOnce]);
+
+  const dismissNotif = useCallback(() => {
+    hideNotif();
     notifCfg?.onDismiss?.();
-  }, [notifCfg]);
+  }, [hideNotif, notifCfg]);
+
+  const notifDuration = notifCfg?.duration;
+  useEffect(() => {
+    if (!showNotif || !notifDuration || notifDuration <= 0) return;
+    const timer = setTimeout(hideNotif, notifDuration);
+    return () => clearTimeout(timer);
+  }, [showNotif, notifDuration, hideNotif]);
 
   const openFromNotif = useCallback(() => {
     setShowNotif(false);
