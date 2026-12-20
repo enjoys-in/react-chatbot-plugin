@@ -31,6 +31,7 @@ export const ChatActionType = {
   UpdateMessage: 'UPDATE_MESSAGE',
   SetLiveAgent: 'SET_LIVE_AGENT',
   SetAgentInfo: 'SET_AGENT_INFO',
+  LoadMessages: 'LOAD_MESSAGES',
 } as const;
 
 export type ChatActionType = (typeof ChatActionType)[keyof typeof ChatActionType];
@@ -49,7 +50,8 @@ export type ChatAction =
   | { type: typeof ChatActionType.ResetChat }
   | { type: typeof ChatActionType.UpdateMessage; payload: { id: string; updates: Partial<ChatMessage> } }
   | { type: typeof ChatActionType.SetLiveAgent; payload: boolean }
-  | { type: typeof ChatActionType.SetAgentInfo; payload: AgentInfo | null };
+  | { type: typeof ChatActionType.SetAgentInfo; payload: AgentInfo | null }
+  | { type: typeof ChatActionType.LoadMessages; payload: ChatMessage[] };
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -101,6 +103,14 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return state.isLiveAgent === action.payload ? state : { ...state, isLiveAgent: action.payload };
     case ChatActionType.SetAgentInfo:
       return { ...state, agentInfo: action.payload };
+    case ChatActionType.LoadMessages:
+      return {
+        ...state,
+        messages: action.payload,
+        isTyping: false,
+        currentStepId: null,
+        collectedData: {},
+      };
     default:
       return state;
   }

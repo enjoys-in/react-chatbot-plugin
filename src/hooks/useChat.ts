@@ -376,8 +376,7 @@ export function useChat() {
     }
   }, [dispatch, processFlowStep, addSystemMessage]);
 
-  /** Restart the entire conversation */
-  const restartSession = useCallback(() => {
+  const resetSession = useCallback((releaseFiles: boolean) => {
     cancelPendingSteps();
     const engine = flowRef.current;
     if (engine) {
@@ -386,13 +385,26 @@ export function useChat() {
     flowStartedRef.current = false;
     dispatch({ type: ChatActionType.ResetChat });
     pluginsRef.current?.emitEvent('restart');
-    revokeObjectUrls();
+    if (releaseFiles) revokeObjectUrls();
     // Re-start the flow after reset
     if (engine) {
       flowStartedRef.current = true;
       processFlowStep(engine.getStartStepId());
     }
   }, [dispatch, processFlowStep]);
+
+  /** Restart the entire conversation */
+  const restartSession = useCallback(() => resetSession(true), [resetSession]);
+
+  /** Fresh thread that keeps earlier threads' file previews alive (they may still be listed). */
+  const startNewSession = useCallback(() => resetSession(false), [resetSession]);
+
+  /** Show another conversation's messages. The flow stays finished; free text routes as usual. */
+  const replaceMessages = useCallback((messages: ChatMessage[]) => {
+    cancelPendingSteps();
+    flowStartedRef.current = true;
+    dispatch({ type: ChatActionType.LoadMessages, payload: messages });
+  }, [dispatch]);
 
   /** Handle slash commands. Returns true if the text was a command. */
   const handleCommandRef = useRef<(text: string) => boolean>(() => false);
@@ -807,6 +819,8 @@ export function useChat() {
     processFlowStep,
     goBack,
     restartSession,
+    startNewSession,
+    replaceMessages,
     handleComponentComplete,
     requestTransfer,
     sendTyping,

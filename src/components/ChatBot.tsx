@@ -8,6 +8,7 @@ import { ChatWindow } from './ChatWindow';
 import { PluginManager } from '../core/PluginManager';
 import { useColorScheme } from '../hooks/useColorScheme';
 import { uid } from '../utils/helpers';
+import { ChatLayout } from '../types/config';
 
 const GLOBAL_STYLES = `
 /* No webfont: the Messenger uses the platform UI face, which is already
@@ -51,6 +52,23 @@ const GLOBAL_STYLES = `
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cb-call-ring, #1FAD66) 45%, transparent); }
   100% { box-shadow: 0 0 0 14px transparent; }
 }
+
+/* Conversation list ⇄ thread: the thread pushes in from the right, the list returns from the left. */
+@keyframes cb-slide-in-right {
+  0%   { transform: translateX(100%); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes cb-slide-in-left {
+  0%   { opacity: 0; transform: translateX(-30%); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+/* Side-panel layout: the drawer travels in from its edge. */
+@keyframes cb-drawer-in-right  { 0% { transform: translateX(100%); }  100% { transform: translateX(0); } }
+@keyframes cb-drawer-out-right { 0% { transform: translateX(0); }     100% { transform: translateX(100%); } }
+@keyframes cb-drawer-in-left   { 0% { transform: translateX(-100%); } 100% { transform: translateX(0); } }
+@keyframes cb-drawer-out-left  { 0% { transform: translateX(0); }     100% { transform: translateX(-100%); } }
 
 @keyframes cb-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(223, 32, 32, 0.4); }
@@ -263,16 +281,34 @@ export function ChatBot<
 
   // Reverse the panel animation on the way out. Doing it here keeps the
   // exit purely presentational — ChatWindow needs no extra prop.
-  const styles = useMemo(
-    () =>
-      closing
-        ? {
-            ...baseStyles,
-            window: { ...baseStyles.window, animation: `cb-window-exit ${motion.panel} forwards` },
-          }
-        : baseStyles,
-    [closing, baseStyles],
-  );
+  const sidePanel = props.layout === ChatLayout.SidePanel;
+  const styles = useMemo(() => {
+    if (sidePanel) {
+      const edge = position === 'bottom-left' ? 'left' : 'right';
+      const keyframes = closing ? `cb-drawer-out-${edge}` : `cb-drawer-in-${edge}`;
+      return {
+        ...baseStyles,
+        window: {
+          ...baseStyles.window,
+          top: 0,
+          bottom: 0,
+          ...(edge === 'left' ? { left: 0 } : { right: 0 }),
+          height: '100dvh',
+          maxHeight: '100dvh',
+          maxWidth: '100vw',
+          borderRadius: 0,
+          animation: `${keyframes} ${motion.panel}${closing ? ' forwards' : ''}`,
+          ...props.style?.window,
+        },
+      };
+    }
+    return closing
+      ? {
+          ...baseStyles,
+          window: { ...baseStyles.window, animation: `cb-window-exit ${motion.panel} forwards` },
+        }
+      : baseStyles;
+  }, [closing, baseStyles, sidePanel, position, props.style?.window]);
 
   // Children (ChatHeader, ChatInput, …) resolve the theme from context. Pin
   // just the mode so they can't read matchMedia independently and disagree.

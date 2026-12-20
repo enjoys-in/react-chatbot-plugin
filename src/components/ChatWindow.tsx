@@ -9,14 +9,32 @@ import { MessageList } from './MessageList';
 import { ChatInput } from './ChatInput';
 import { Branding } from './Branding';
 import { BottomNav } from './BottomNav';
+import { ConversationList } from './ConversationList';
 import { useChat } from '../hooks/useChat';
+import { useConversations } from '../hooks/useConversations';
 import { ChatActionType, useChatContext } from '../context/ChatContext';
-import { resolveTheme } from '../styles/theme';
+import { motion, resolveTheme } from '../styles/theme';
 import { uid } from '../utils/helpers';
 import { getVoiceCall } from '../plugins/voiceCallPlugin';
 import type { HomeScreenContext } from '../types/home';
+import { ConversationView } from '../types/conversation';
+import { ChatLayout } from '../types/config';
 
 const DEFAULT_HEADER_CONFIG = { title: 'Chat with us' };
+const DEFAULT_LIST_TITLE = 'Messages';
+const MESSAGES_TAB = 'messages';
+
+const SlideDirection = {
+  Forward: 'forward',
+  Back: 'back',
+} as const;
+
+type SlideDirection = (typeof SlideDirection)[keyof typeof SlideDirection];
+
+const SLIDE_KEYFRAMES: Record<SlideDirection, string> = {
+  [SlideDirection.Forward]: 'cb-slide-in-right',
+  [SlideDirection.Back]: 'cb-slide-in-left',
+};
 
 interface ChatWindowProps {
   styles: ChatStyles;
@@ -26,7 +44,7 @@ interface ChatWindowProps {
 }
 
 export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex, hidden }) => {
-  const { props, dispatch } = useChatContext();
+  const { props, dispatch, pluginManagerRef } = useChatContext();
   const theme = useMemo(() => resolveTheme(props.theme), [props.theme]);
   const isDark = theme.mode === 'dark';
   const {
@@ -42,12 +60,16 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
     processFlowStep,
     sendTyping,
     toAttachments,
+    replaceMessages,
+    startNewSession,
   } = useChat();
 
   const posStyle: CSSProperties =
-    position === 'bottom-left'
-      ? { bottom: '80px', left: '20px' }
-      : { bottom: '80px', right: '20px' };
+    props.layout === ChatLayout.SidePanel
+      ? {}
+      : position === 'bottom-left'
+        ? { bottom: '80px', left: '20px' }
+        : { bottom: '80px', right: '20px' };
 
   const handleSendWithFiles = useCallback(
     (text: string, files?: File[]) => {
@@ -96,24 +118,97 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
     nav?.defaultTab && nav.defaultTab !== 'messages' ? nav.defaultTab : firstNonMsgTab,
   );
 
+  const convCfg = props.conversations;
+  const [convView, setConvView] = useState<ConversationView>(
+    convCfg?.startOnList === false ? ConversationView.Thread : ConversationView.List,
+  );
+  // Null until the visitor navigates, so the first screen doesn't slide in.
+  const [slide, setSlide] = useState<SlideDirection | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const welcomeBlocking = state.showWelcome && (homeEnabled || !!welcomeContent);
+  const loginBlocking = !state.isLoggedIn && !!props.loginForm;
+  const convEnabled = !!convCfg && convCfg.enabled !== false;
+  const threadOnScreen =
+    state.isOpen
+    && !loginBlocking
+    && (!convEnabled || convView === ConversationView.Thread)
+    && (navEnabled ? activeTab === MESSAGES_TAB : !welcomeBlocking);
+
+  const emitPluginEvent = useCallback(
+    (type: string, payload?: unknown) => pluginManagerRef?.current?.emitEvent(type, payload),
+    [pluginManagerRef],
+  );
+  const conv = useConversations({
+    config: convCfg,
+    messages: state.messages,
+    viewing: threadOnScreen,
+    replaceMessages,
+    startNewSession,
+    emit: emitPluginEvent,
+  });
+
+  const showThread = useCallback(() => {
+    setSlide(SlideDirection.Forward);
+    setConvView(ConversationView.Thread);
+    setSearchQuery('');
+  }, []);
+
+  const showList = useCallback(() => {
+    setSlide(SlideDirection.Back);
+    setConvView(ConversationView.List);
+    setSearchQuery('');
+  }, []);
+
+  const selectConversation = useCallback((id: string) => {
+    dismissWelcome();
+    void conv.open(id);
+    showThread();
+  }, [conv, dismissWelcome, showThread]);
+
+  const createConversation = useCallback(() => {
+    dismissWelcome();
+    void conv.create();
+    showThread();
+  }, [conv, dismissWelcome, showThread]);
+
   const changeTab = useCallback(
     (id: string) => {
-      if (id === 'messages') dismissWelcome();
-      else setLastHomeTab(id);
+      if (id === MESSAGES_TAB) {
+        dismissWelcome();
+        if (convEnabled) {
+          setSlide(null);
+          setConvView(ConversationView.List);
+        }
+      } else {
+        setLastHomeTab(id);
+      }
       setActiveTab(id);
       nav?.onTabChange?.(id);
     },
-    [nav, dismissWelcome],
+    [nav, dismissWelcome, convEnabled],
   );
 
   const goToConversation = useCallback(() => {
     dismissWelcome();
-    if (navEnabled) setActiveTab('messages');
+    if (convEnabled) {
+      setSlide(null);
+      setConvView(ConversationView.Thread);
+    }
+    if (navEnabled) setActiveTab(MESSAGES_TAB);
+  }, [dismissWelcome, navEnabled, convEnabled]);
+
+  const openConversations = useCallback(() => {
+    dismissWelcome();
+    setSlide(null);
+    setConvView(ConversationView.List);
+    if (navEnabled) setActiveTab(MESSAGES_TAB);
   }, [dismissWelcome, navEnabled]);
 
   const homeCtx: HomeScreenContext = useMemo(
     () => ({
       openChat: goToConversation,
+      ...(convEnabled ? { openConversations } : {}),
       sendMessage: (text: string) => {
         goToConversation();
         sendMessage(text);
@@ -125,15 +220,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
       data: state.collectedData,
       close: toggleChat,
     }),
-    [goToConversation, sendMessage, processFlowStep, state.collectedData, toggleChat],
+    [goToConversation, convEnabled, openConversations, sendMessage, processFlowStep, state.collectedData, toggleChat],
   );
 
   // Landing straight on the Messages tab should start the flow.
   useEffect(() => {
-    if (navEnabled && activeTab === 'messages' && state.showWelcome) dismissWelcome();
+    if (navEnabled && activeTab === MESSAGES_TAB && state.showWelcome) dismissWelcome();
   }, [navEnabled, activeTab, state.showWelcome, dismissWelcome]);
-
-  const [searchQuery, setSearchQuery] = useState('');
 
   const backToHome = useCallback(() => changeTab(lastHomeTab), [changeTab, lastHomeTab]);
 
@@ -147,8 +240,23 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
       toggleChat,
       restartSession,
       sendMessage,
+      ...(convEnabled
+        ? { conversationId: conv.activeId, openConversationList: showList, conversationView: convView }
+        : {}),
     }),
-    [state.currentStepId, state.isOpen, state.messages, state.collectedData, toggleChat, restartSession, sendMessage],
+    [
+      state.currentStepId,
+      state.isOpen,
+      state.messages,
+      state.collectedData,
+      toggleChat,
+      restartSession,
+      sendMessage,
+      convEnabled,
+      conv.activeId,
+      showList,
+      convView,
+    ],
   );
 
   // Default header element
@@ -208,6 +316,89 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
         })
       : (inputSlot ?? defaultInput);
 
+  const customHeader = props.customizeChat?.header?.component;
+  const threadHeaderEl = customHeader
+    ? headerEl
+    : <ChatHeader
+        key="cb-thread-header"
+        config={headerCfg}
+        styles={styles}
+        onClose={toggleChat}
+        onRestart={restartSession}
+        logo={brandingCfg?.logo}
+        logoWidth={brandingCfg?.logoWidth}
+        onSearchChange={setSearchQuery}
+        onBack={convEnabled ? showList : navEnabled ? backToHome : undefined}
+      />;
+  const listHeaderEl = customHeader
+    ? headerEl
+    : <ChatHeader
+        key="cb-list-header"
+        config={{ ...headerCfg, title: convCfg?.title ?? DEFAULT_LIST_TITLE, subtitle: undefined, avatar: undefined, showRestart: false }}
+        styles={styles}
+        onClose={toggleChat}
+        logo={brandingCfg?.logo}
+        logoWidth={brandingCfg?.logoWidth}
+        onSearchChange={setSearchQuery}
+      />;
+
+  const { component: CustomList, ...listSlotProps } = props.customizeChat?.conversationList ?? {};
+  const List = CustomList ?? ConversationList;
+  const listEl = (
+    <List
+      newLabel={convCfg?.newLabel}
+      emptyText={convCfg?.emptyText}
+      previewPlaceholder={convCfg?.previewPlaceholder}
+      formatDate={convCfg?.formatDate}
+      renderItem={props.customizeChat?.conversationItem?.component}
+      {...listSlotProps}
+      conversations={conv.conversations}
+      activeId={conv.activeId}
+      onSelect={selectConversation}
+      onCreate={convCfg?.allowCreate === false ? undefined : createConversation}
+      onDelete={convCfg?.allowDelete ? conv.remove : undefined}
+      searchQuery={searchQuery}
+      primaryColor={theme.primaryColor}
+    />
+  );
+
+  const messageListEl = (
+    <MessageList
+      messages={state.messages}
+      isTyping={state.isTyping}
+      styles={styles}
+      primaryColor={theme.primaryColor}
+      onQuickReply={handleQuickReply}
+      onFormSubmit={handleFormSubmit}
+      components={props.components}
+      onComponentComplete={handleComponentComplete}
+      collectedData={state.collectedData}
+      currentStepId={state.currentStepId}
+      renderFormField={props.renderFormField}
+      customizeChat={props.customizeChat}
+      searchQuery={searchQuery}
+    />
+  );
+
+  const onList = convEnabled && convView === ConversationView.List;
+  // Keyed by view so each switch remounts and replays the slide.
+  const conversationScreen = (
+    <div
+      key={convView}
+      data-cb-animate=""
+      style={{
+        flex: 1,
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        ...(slide ? { animation: `${SLIDE_KEYFRAMES[slide]} ${motion.panel}` } : {}),
+      }}
+    >
+      {onList ? listEl : <>{messageListEl}<div style={styles.inputArea}>{inputEl}</div></>}
+    </div>
+  );
+
   if (hidden) {
     // Keep component mounted (hooks alive) but invisible
     return <div style={{ display: 'none' }} />;
@@ -215,25 +406,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
 
   // ─── Multi-screen shell (bottom navigation) ────────────────────
   if (navEnabled) {
-    const loginBlocking = !state.isLoggedIn && !!props.loginForm;
     const activeDef = navTabs.find((t) => t.id === activeTab) ?? navTabs[0];
-    const isMessages = activeTab === 'messages';
+    const isMessages = activeTab === MESSAGES_TAB;
     const isHome = activeTab === 'home';
     // The tab bar is hidden inside a conversation; a header back button returns instead.
-    const showNav = !isMessages;
-    const customHeader = props.customizeChat?.header?.component;
-    const navHeaderEl = isMessages && !customHeader
-      ? <ChatHeader
-          config={headerCfg}
-          styles={styles}
-          onClose={toggleChat}
-          onRestart={restartSession}
-          logo={brandingCfg?.logo}
-          logoWidth={brandingCfg?.logoWidth}
-          onSearchChange={setSearchQuery}
-          onBack={backToHome}
-        />
-      : headerEl;
+    const showNav = !isMessages || onList;
+    const navHeaderEl = !isMessages ? headerEl : onList ? listHeaderEl : threadHeaderEl;
 
     let tabContent: React.ReactNode;
     if (loginBlocking) {
@@ -246,23 +424,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
             renderFormField={props.renderFormField}
           />;
     } else if (isMessages) {
-      tabContent = (
-        <MessageList
-          messages={state.messages}
-          isTyping={state.isTyping}
-          styles={styles}
-          primaryColor={theme.primaryColor}
-          onQuickReply={handleQuickReply}
-          onFormSubmit={handleFormSubmit}
-          components={props.components}
-          onComponentComplete={handleComponentComplete}
-          collectedData={state.collectedData}
-          currentStepId={state.currentStepId}
-          renderFormField={props.renderFormField}
-          customizeChat={props.customizeChat}
-          searchQuery={searchQuery}
-        />
-      );
+      tabContent = convEnabled ? conversationScreen : messageListEl;
     } else if (isHome) {
       tabContent = homeSlot
         ? (typeof homeSlot === 'function'
@@ -298,7 +460,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {tabContent}
         </div>
-        {isMessages && !loginBlocking && <div style={styles.inputArea}>{inputEl}</div>}
+        {isMessages && !loginBlocking && !convEnabled && <div style={styles.inputArea}>{inputEl}</div>}
         {showNav && <BottomNav tabs={navTabs} activeId={activeTab} onChange={changeTab} theme={theme} config={nav} />}
         {/* Branding is a persistent footer under the nav bar, not inside the thread */}
         {brandingCfg && (
@@ -318,7 +480,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
       }}
     >
       {/* Header */}
-      {headerEl}
+      {convEnabled && !welcomeBlocking && !loginBlocking ? (onList ? listHeaderEl : threadHeaderEl) : headerEl}
 
       {/* Welcome Screen */}
       {/* Home Screen — takes precedence over the welcome screen */}
@@ -361,24 +523,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
       ) : (
         /* Chat Area */
         <>
-          <MessageList
-            messages={state.messages}
-            isTyping={state.isTyping}
-            styles={styles}
-            primaryColor={theme.primaryColor}
-            onQuickReply={handleQuickReply}
-            onFormSubmit={handleFormSubmit}
-            components={props.components}
-            onComponentComplete={handleComponentComplete}
-            collectedData={state.collectedData}
-            currentStepId={state.currentStepId}
-            renderFormField={props.renderFormField}
-            customizeChat={props.customizeChat}
-            searchQuery={searchQuery}
-          />
-          <div style={styles.inputArea}>
-            {inputEl}
-          </div>
+          {convEnabled ? conversationScreen : (
+            <>
+              {messageListEl}
+              <div style={styles.inputArea}>
+                {inputEl}
+              </div>
+            </>
+          )}
           {brandingCfg && (
             props.customizeChat?.branding?.component
               ?? <Branding config={brandingCfg} primaryColor={theme.primaryColor} />
