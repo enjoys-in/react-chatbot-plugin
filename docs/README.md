@@ -16,16 +16,17 @@ Comprehensive guide to `@enjoys/react-chatbot-plugin` — from basic setup to ad
 | 8 | [Theming & Styling](./theming.md) | Colours, CSS variables, auto/dark mode, type scale, motion tokens |
 | 9 | [Home Screen](./home-screen.md) | Default screen: icon actions and your own components |
 | 10 | [Navigation](./navigation.md) | Bottom tab bar, badges, per-tab components |
-| 11 | [Plugins](./plugins.md) | 53 built-in & custom plugins |
-| 12 | [Slash Commands](./slash-commands.md) | `/` autocomplete menu, built-ins, custom commands with args |
-| 13 | [File Upload](./file-upload.md) | Drag & drop, restrictions, previews |
-| 14 | [Custom Header & Input](./custom-header-input.md) | Replace header/input with React components |
-| 15 | [Live Agent](./live-agent.md) | WebSocket / Socket.IO real-time agent chat |
-| 16 | [Voice Calls](./voice-calls.md) | Browser calls, home-screen call card, mute, keypad, waveforms |
-| 17 | [Advanced Patterns](./advanced-patterns.md) | E-commerce bot, onboarding wizard, full examples |
-| 18 | [Keywords & Fallback](./keywords-fallback.md) | Keyword routes, greeting detection, fallback, typing delay |
-| 19 | [API Reference](./api-reference.md) | All types, props, and exports |
-| 20 | [Changelog](./changelog.md) | Version history and release notes |
+| 11 | [Conversations & Rating](./conversations.md) | Conversation list, unread counts, rating card, safe links, side panel |
+| 12 | [Plugins](./plugins.md) | 53 built-in & custom plugins |
+| 13 | [Slash Commands](./slash-commands.md) | `/` autocomplete menu, built-ins, custom commands with args |
+| 14 | [File Upload](./file-upload.md) | Drag & drop, restrictions, previews |
+| 15 | [Custom Header & Input](./custom-header-input.md) | Replace header/input with React components |
+| 16 | [Live Agent](./live-agent.md) | WebSocket / Socket.IO real-time agent chat |
+| 17 | [Voice Calls](./voice-calls.md) | Browser calls, home-screen call card, mute, keypad, waveforms |
+| 18 | [Advanced Patterns](./advanced-patterns.md) | E-commerce bot, onboarding wizard, full examples |
+| 19 | [Keywords & Fallback](./keywords-fallback.md) | Keyword routes, greeting detection, fallback, typing delay |
+| 20 | [API Reference](./api-reference.md) | All types, props, and exports |
+| 21 | [Changelog](./changelog.md) | Version history and release notes |
 
 ## Running the Demos
 
@@ -37,7 +38,7 @@ bun install
 bun run dev
 ```
 
-The demo app at `http://localhost:3000` has **24 interactive demos** covering every feature, organized by category (Basic, Forms, Advanced, Components, Plugins). Click any card to load that demo, then open the chat widget.
+The demo app at `http://localhost:3000` has **26 interactive demos** covering every feature, organized by category (Basic, Forms, Advanced, Components, Plugins). Click any card to load that demo, then open the chat widget.
 
 Every demo page has a code panel under it:
 

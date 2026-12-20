@@ -62,11 +62,19 @@ homeScreen={{
     subtitle: 'Mon–Fri, 9am–6pm',
     accentColor: '#4F46E5',          // agent waveform + avatar; defaults to theme.primaryColor
     startLabel: 'Call now',
+    consent: {                       // Start call stays disabled until ticked
+      label: 'I agree to the call Terms & Conditions',
+      url: '/terms',                 // optional, opens in a new tab
+    },
   },
 }}
 ```
 
-Set `voiceCall: false` to keep the plugin but hide the card.
+Set `voiceCall: false` to keep the plugin but hide the card. `consent` works the same on
+`<VoiceCallCard />`.
+
+`<VoiceOrb active primaryColor="#2792dc" size={72} />` is a dependency-free pulsing orb for your
+own call screens; it holds still for visitors who prefer reduced motion.
 
 ## Starting a call from anywhere
 

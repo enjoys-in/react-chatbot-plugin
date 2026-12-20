@@ -649,15 +649,21 @@ routing and analytics.
 
 ### ratingPlugin
 
-End-of-conversation satisfaction survey.
+End-of-conversation satisfaction survey: a 1–5 star card with an optional comment and
+Submit/Skip. Restyle or replace the card with `customizeChat.ratingCard` — see
+[Conversations & Rating](./conversations.md#rating-card).
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `scale` | `number` | `5` | Rating scale |
-| `prompt` | `string` | — | Prompt shown to the visitor |
-| `triggers` | `('flowEnd' \| 'agentDisconnect' \| 'custom')[]` | `['flowEnd']` | When to ask |
-| `onRate` | `(rating: number, feedback?: string) => void` | — | Fires on submit |
-| `endpoint` / `headers` | `string` / `Record<string, string>` | — | POST the rating to your API |
+| `prompt` | `string` | `'How was your experience?'` | Text above the card |
+| `triggers` | `('flowEnd' \| 'agentDisconnect' \| 'custom')[]` | `['flowEnd']` | When to ask; `'custom'` listens for `rating:show` |
+| `card` | `boolean` | `true` | `false` posts the prompt as plain text instead |
+| `allowComment` | `boolean` | `true` | Show the comment box |
+| `thankYouMessage` | `string \| null \| (rating, scale) => string` | `'Thanks for your N/5 rating! 🙏'` | Bot reply after rating; `null` for none |
+| `onRate` | `(rating: number, comment?: string) => void` | — | Fires on submit |
+| `onSkip` | `() => void` | — | Fires on skip |
+| `endpoint` / `headers` | `string` / `Record<string, string>` | — | POST `{ rating, comment, timestamp }` to your API |
 
 ---
 

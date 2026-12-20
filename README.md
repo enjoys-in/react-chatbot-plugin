@@ -28,7 +28,7 @@
 
 ---
 
-> **[Try the live demo →](https://react-chatbot-plugin.vercel.app)** 24 interactive demos: flows, forms, home screen, live agent and in-browser voice calls.
+> **[Try the live demo →](https://react-chatbot-plugin.vercel.app)** 26 interactive demos: flows, forms, home screen, conversations, live agent and in-browser voice calls.
 
 ## Why this one
 
@@ -106,7 +106,7 @@ function App() {
 - **Dynamic routing** — Route to different steps based on API results, status codes, or custom logic
 - **Plugin architecture** — 53 built-in plugins: analytics, streaming AI chat (SSE), webhooks, persistence, i18n, CRM, rate limiting, live agent, tags, rating, offline, proactive, persona, and more
 - **Slash commands** — Type `/` for an autocomplete menu; `/help`, `/back`, `/cancel`, `/restart` built in, plus your own via `slashCommands`
-- **`customizeChat` slot map** — All UI customization in one prop: 11 component overrides (bubble, quick replies, typing indicator, header, input, launcher, launcher notification, branding, home screen, welcome/login screen) + config (header, branding, welcome screen content)
+- **`customizeChat` slot map** — All UI customization in one prop: 14 component overrides (bubble, quick replies, typing indicator, header, input, launcher, launcher notification, branding, home screen, welcome/login screen, rating card, conversation list, conversation row) + config (header, branding, welcome screen content)
 - **Custom header/input** — Swap the header or input with your own React components
 - **Forms** — Text, select, radio, checkbox, file upload, with validation
 - **Custom form fields** — Replace any form field type with your own React component
@@ -163,6 +163,7 @@ function App() {
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
+| **v3.2.0** | Conversations, Rating Card, Safer Links | Component + Security | Conversation list with date, last message and unread count, sliding into each thread; 1–5 rating card with comment; `VoiceOrb`; side-panel layout; call consent; markdown link allowlist |
 | **v3.0.0** | Streaming AI Chat (SSE), Persistent Form Drafts | Breaking + Plugin | `aiChatPlugin` streams AI replies over SSE and can send forms, quick replies and cards; `aiPlugin` removed; form drafts survive tab switches; plugins can add, update and stream messages |
 | **v2.0.0** | ESM-only, Home-Screen Voice Calls, Docs Site | Breaking + Component | ESM-only build; peer-only React; automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; docs and copyable code on the demo site |
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
@@ -194,8 +195,9 @@ Full documentation is available in the [`docs/`](./docs/) folder:
 | 16 | [Live Agent](./docs/live-agent.md) | WebSocket / Socket.IO real-time agent chat |
 | 17 | [Home Screen](./docs/home-screen.md) | Default screen: icon actions, component shells, custom slot |
 | 18 | [Navigation](./docs/navigation.md) | Bottom tab bar, badges, per-tab components |
-| 19 | [Voice Calls](./docs/voice-calls.md) | Browser calls, home-screen call card, mute, keypad, waveforms |
-| 20 | [Changelog](./docs/changelog.md) | Version history and release notes |
+| 19 | [Conversations & Rating](./docs/conversations.md) | Conversation list, unread counts, rating card, safe links, side panel |
+| 20 | [Voice Calls](./docs/voice-calls.md) | Browser calls, home-screen call card, mute, keypad, waveforms |
+| 21 | [Changelog](./docs/changelog.md) | Version history and release notes |
 
 ## Props
 
@@ -213,6 +215,8 @@ Full documentation is available in the [`docs/`](./docs/) folder:
 | `initialMessages` | `ChatMessage[]` | Pre-populated messages |
 | `inputPlaceholder` | `string` | Input placeholder text |
 | `position` | `'bottom-right' \| 'bottom-left'` | Widget position |
+| `layout` | `'floating' \| 'side-panel'` | Floating window (default) or a full-height drawer on the `position` side |
+| `conversations` | `ConversationsConfig` | Conversation list with date, last message and unread count |
 | `enableEmoji` | `boolean` | Show emoji picker |
 | `enableReactions` | `boolean \| string[]` | Emoji reactions on messages |
 | `enableSearch` | `boolean` | Message search in header |
@@ -253,6 +257,9 @@ Each key is a partial of its slot props — provide config, content, or a custom
 | `messageBubble` | `MessageBubbleSlotProps` | `component: ComponentType` |
 | `quickReplies` | `QuickRepliesSlotProps` | `component: ComponentType` |
 | `typingIndicator` | `TypingIndicatorSlotProps` | `component: ComponentType` |
+| `ratingCard` | `RatingCardSlotProps` | Any `RatingCardProps` (labels, button text, `allowComment`…), `component` |
+| `conversationList` | `ConversationListSlotProps` | `newLabel`, `emptyText`, `formatDate`…, `component` (receives `ConversationListProps`) |
+| `conversationItem` | `ConversationItemSlotProps` | `component` — replaces one row (receives `ConversationItemProps`) |
 
 ```tsx
 <ChatBot
@@ -415,18 +422,39 @@ A fully-customizable bubble that pops up **above the launcher** after a delay �
 />;
 ```
 
+Rotate several messages instead of one — each slide can override the heading, sender or avatar.
+Rotation pauses while the popup is hovered or focused:
+
+```tsx
+config: {
+  delay: 2000,                       // appear 2s after load
+  interval: 4000,                    // next message every 4s
+  loop: true,                        // false stops on the last one
+  duration: 20000,                   // hide after 20s (optional)
+  sender: 'Support',
+  messages: [
+    'Questions about your order?',
+    { heading: 'Free shipping 🚚', message: 'On every order over $50 this week.' },
+  ],
+}
+```
+
 | Config Field | Type | Default | Description |
 |--------------|------|---------|-------------|
 | `enabled` | `boolean` | `true` | Turn the popup on/off |
 | `delay` | `number` | `3000` | Delay (ms) before it appears |
 | `heading` | `ReactNode` | — | Bold first line |
 | `message` | `ReactNode` | — | Body text |
+| `messages` | `Array<ReactNode \| LauncherNotificationItem>` | — | Rotating slides; overrides `message` |
+| `interval` | `number` | `4000` | Ms each of `messages` stays up |
+| `loop` | `boolean` | `true` | Start over after the last message |
+| `duration` | `number` | — | Hide the popup this many ms after it appears |
 | `avatar` | `ReactNode \| string` | dot-grid mark | Image URL or custom node |
 | `sender` | `string` | — | Name in the meta line |
-| `timestamp` | `string` | `'Just now'` | Meta timestamp |
+| `timestamp` | `string` | live | Meta timestamp; by default "Just now", then "1 min ago"… |
 | `showClose` | `boolean` | `true` | Show the × dismiss button |
 | `openOnClick` | `boolean` | `true` | Open the chat when clicked |
-| `showOnce` | `boolean` | `true` | Don't reshow after dismiss (this session) |
+| `showOnce` | `boolean` | `true` | Don't reshow after dismiss/auto-hide; `false` shows it again after `delay` |
 | `backgroundColor` / `textColor` | `string` | theme | Color overrides |
 | `maxWidth` | `string` | `340px` | Card max width |
 | `style` | `CSSProperties` | — | Inline style overrides |
@@ -489,6 +517,51 @@ import { useColorScheme } from '@enjoys/react-chatbot-plugin';
 const mode = useColorScheme('auto');   // 'light' | 'dark'
 ```
 
+### `conversations` — Conversation List
+
+Long chats split into separate conversations. The list shows each one's title, last message,
+date and unread count. Opening a row slides the thread in; the header back button slides back.
+With `navigation`, the Messages tab shows the list.
+
+```tsx
+// The widget keeps the list (and remembers it across visits):
+<ChatBot flow={flow} conversations={{ persist: true, allowDelete: true }} />
+
+// Or serve it from your backend:
+<ChatBot
+  conversations={{
+    items: threads,                                   // ConversationSummary[]
+    loadMessages: (id) => api.messages(id),           // ChatMessage[] | Promise<…>
+    onCreate: async () => (await api.createThread()).id,
+    onSelect: (id) => api.markRead(id),
+  }}
+  customizeChat={{
+    conversationItem: { component: MyRow },           // just the row
+    // conversationList: { component: MyList },       // or the whole list
+  }}
+/>
+```
+
+### Rating card
+
+`ratingPlugin` posts a 1–5 star card with an optional comment at the end of the flow.
+
+```tsx
+<ChatBot
+  plugins={[ratingPlugin({ endpoint: '/api/csat', onRate: (rating, comment) => track(rating, comment) })]}
+  customizeChat={{
+    ratingCard: { labels: ['Terrible', 'Bad', 'Okay', 'Good', 'Excellent'], submitLabel: 'Send' },
+    // ratingCard: { component: MyRatingCard },      // full replacement, same props
+  }}
+/>
+```
+
+### Markdown link safety
+
+`javascript:`, `data:` and `vbscript:` links never render. Only `https:`, `mailto:` and `tel:` are
+clickable by default; restrict further with `markdown={{ allowedDomains: ['example.com', '*.example.org'] }}`,
+or allow plain `http://` with `allowHttp: true`. Blocked links show as plain text.
+
 ### Home-screen call card
 
 With `voiceCallPlugin` installed, the home screen adds a call card **automatically**. Customise it with `homeScreen.voiceCall` (`agentName`, `subtitle`, `placement`, …) or hide it with `voiceCall: false`. See the [Voice Calls guide](./docs/voice-calls.md).
@@ -515,13 +588,15 @@ const voiceCall = createVoiceCall({ publicKey: 'pk_live_xxxxxxxx', apiBase: 'htt
 />;
 ```
 
+Pass `consent={{ label: 'I agree to the call Terms & Conditions', url: '/terms' }}` (also on `homeScreen.voiceCall`) to keep **Start call** disabled until the visitor ticks it. `<VoiceOrb active />` is a dependency-free pulsing orb for your own call screens.
+
 The controller has no UI of its own, so you can build your own call screen with it: `start()`, `hangup()`, `toggleMute()`, `sendDtmf(tone)`, `subscribe()` / `getSnapshot()` (status, muted, connectedAt, digits), and `getLocalStream()` / `getRemoteStream()` for visualisers.
 
 ## Exported Components
 
 All internal components are exported for advanced use cases:
 
-**UI:** `ChatBot`, `ChatHeader`, `ChatInput`, `ChatWindow`, `Launcher`, `MessageBubble`, `MessageList`, `QuickReplies`, `TypingIndicator`, `HomeScreen`, `SlashCommandMenu`, `WelcomeScreen`, `LoginScreen`, `Branding`, `EmojiPicker`, `FileUploadButton`, `FilePreviewList`, `DynamicForm`, `VoiceCallCard`
+**UI:** `ChatBot`, `ChatHeader`, `ChatInput`, `ChatWindow`, `Launcher`, `MessageBubble`, `MessageList`, `QuickReplies`, `TypingIndicator`, `HomeScreen`, `SlashCommandMenu`, `WelcomeScreen`, `LoginScreen`, `Branding`, `EmojiPicker`, `FileUploadButton`, `FilePreviewList`, `DynamicForm`, `VoiceCallCard`, `VoiceOrb`, `RatingCard`, `ConversationList`, `ConversationItem`
 
 **Forms:** `TextField`, `SelectField`, `RadioField`, `CheckboxField`, `FileUploadField`
 
@@ -529,7 +604,7 @@ All internal components are exported for advanced use cases:
 
 **Engine & Core:** `FlowEngine`, `PluginManager`, `BUILT_IN_COMMANDS`, `resolveCommands`, `parseCommand`, `filterCommands`, `commandMenuQuery`, `createEventBus`, `createHeadlessBot`, `createVoiceCall`, `LiveAgentAdapter`, `useChat`, `useLiveAgent`, `useColorScheme`, `ChatContext`, `useChatContext`
 
-**Utilities:** `renderMarkdown`, `formatFieldValue`, `filesFromValue`, `truncateMiddle`
+**Utilities:** `renderMarkdown`, `sanitizeLinkUrl`, `formatConversationDate`, `formatFieldValue`, `filesFromValue`, `truncateMiddle`
 
 **Theme utilities:** `resolveTheme`, `buildStyles`, `buildCSSVariables`, `typography`, `motion`, `neutrals`, `headerInk`, `contrastInk`, `inkLayers`, `resolveColorMode`, `prefersDarkScheme`, `onColorSchemeChange`
 
@@ -541,7 +616,7 @@ All internal components are exported for advanced use cases:
 # Install dependencies
 bun install
 
-# Run demo (24 interactive demos)
+# Run demo (26 interactive demos)
 bun run dev
 
 # Build library

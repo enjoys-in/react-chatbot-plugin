@@ -1,6 +1,6 @@
 # Feature Roadmap — @enjoys/react-chatbot-plugin
 
-> Suggested features for upcoming releases. Organized by priority and impact.
+> The original roadmap. Most of these have shipped — see [Current State](#current-state-v320) at the end.
 
 ---
 
@@ -155,16 +155,22 @@
 
 ---
 
-## Current State (v1.9.0)
+## Current State (v3.2.0)
 
-- ✅ 31 plugins
-- ✅ 21 demos
-- ✅ Markdown rendering
+- ✅ 53 plugins
+- ✅ 26 demos
+- ✅ 14 `customizeChat` slots
+- ✅ 18 form field types, persistent form drafts
+- ✅ JSON flows, async actions, conditional branching, keyword routing
+- ✅ Streaming AI chat over SSE (`aiChatPlugin`)
 - ✅ Live agent (WS + Socket.IO)
-- ✅ Custom icons
-- ✅ Custom slot components
-- ✅ File upload
-- ✅ Forms & validation
-- ✅ Keyword routing
-- ✅ Async actions
-- ✅ Dark/light theming
+- ✅ Browser voice calls with a call card, consent checkbox and `VoiceOrb`
+- ✅ Home screen, bottom navigation, slash commands
+- ✅ Conversation list with dates, last message and unread counts
+- ✅ 1–5 rating card with comment
+- ✅ Rotating launcher popup
+- ✅ Markdown rendering with a link allowlist
+- ✅ Reactions, search, voice input, read receipts, edit/delete
+- ✅ Floating or side-panel layout
+- ✅ Light / dark / auto theming, custom icons
+- ✅ Headless mode, middleware, event bus

@@ -26,7 +26,10 @@ All exported types, components, and utilities.
 | `FileUploadButton` | File attachment button |
 | `FilePreviewList` | File preview thumbnails |
 | `DynamicForm` | Dynamic form renderer |
-| `VoiceCallCard` | Call card: start, ringing, timer, waveforms, mute, keypad, end |
+| `VoiceCallCard` | Call card: start, ringing, timer, waveforms, mute, keypad, end, optional consent |
+| `VoiceOrb` | Pulsing gradient orb in pure CSS |
+| `RatingCard` | 1–5 stars with an optional comment and Submit/Skip |
+| `ConversationList` / `ConversationItem` | Conversation list and its default row |
 | `TextField` | Text input field |
 | `SelectField` | Dropdown select |
 | `RadioField` | Radio buttons |
@@ -66,6 +69,12 @@ All exported types, components, and utilities.
 | `VoiceCallStatus` / `isCallLive` | Call status constants and a live-call check |
 | `VoiceCallEvent` | `voice:call`, `voice:hangup`, `voice:state`, `voice:error` event names |
 | `renderMarkdown` | Render the supported markdown subset to React nodes |
+| `sanitizeLinkUrl` | The href a markdown link may use, or `null` when blocked |
+| `useConversations` / `ConversationEvent` | Conversation-list state, and its plugin event names |
+| `formatConversationDate` | Date column text: time today, "Yesterday", weekday, short date |
+| `useRotatingIndex` | Index that advances every `interval` ms — rotate your own popup |
+| `notificationItems` / `formatElapsed` | Launcher popup slides, and its "1 min ago" label |
+| `ChatLayout` / `RatingStatus` / `RatingEvent` / `ConversationView` | Constants for `layout`, rating state, rating events and the conversation screen |
 
 ## Theme Utilities
 
@@ -122,7 +131,7 @@ All exported types, components, and utilities.
 | `whisperPlugin` | Agent-only supervisor notes |
 | `messageSchedulePlugin` | Send messages at a future timestamp |
 | `tagsPlugin` | Tag conversations by topic |
-| `ratingPlugin` | End-of-chat satisfaction survey |
+| `ratingPlugin` | End-of-chat 1–5 rating card with an optional comment |
 | `offlinePlugin` | Queue messages offline, flush on reconnect |
 | `proactivePlugin` | Trigger on idle, scroll, exit intent, page load |
 | `personaPlugin` | Switch bot identity, avatar, greeting and flow |
@@ -164,6 +173,10 @@ interface ChatBotProps {
   initialMessages?: ChatMessage[];
   inputPlaceholder?: string;
   position?: 'bottom-right' | 'bottom-left';
+  layout?: 'floating' | 'side-panel';
+  conversations?: ConversationsConfig;
+  navigation?: NavigationConfig;
+  markdown?: boolean | MarkdownOptions;
   showLauncher?: boolean;
   launcherIcon?: ReactNode;
   closeIcon?: ReactNode;
@@ -201,9 +214,13 @@ interface ChatCustomizeSlotMap {
   welcomeScreen: WelcomeScreenSlotProps; // content, component
   loginScreen: LoginScreenSlotProps;     // config, component
   launcher: LauncherSlotProps;     // component
+  launcherNotification: LauncherNotificationSlotProps; // config, component
   messageBubble: MessageBubbleSlotProps; // component (ComponentType)
   quickReplies: QuickRepliesSlotProps;   // component (ComponentType)
   typingIndicator: TypingIndicatorSlotProps; // component (ComponentType)
+  ratingCard: RatingCardSlotProps;       // RatingCardProps, component
+  conversationList: ConversationListSlotProps; // list props, component
+  conversationItem: ConversationItemSlotProps; // component
 }
 ```
 
@@ -350,6 +367,10 @@ interface ChatRenderContext {
   toggleChat: () => void;
   restartSession: () => void;
   sendMessage: (text: string) => void;
+  /** Set only when `conversations` is on. */
+  conversationId?: string | null;
+  conversationView?: 'list' | 'thread';
+  openConversationList?: () => void;
 }
 ```
 
@@ -409,6 +430,8 @@ interface HomeScreenContext {
   goToStep: (stepId: string) => void;
   data: Record<string, unknown>;
   close: () => void;
+  /** Set only when `conversations` is on. */
+  openConversations?: () => void;
 }
 ```
 
@@ -707,3 +730,12 @@ interface FormFieldValidation {
 | `VoiceCallController` / `VoiceCallOptions` / `VoiceCallSnapshot` | `createVoiceCall()` return type, options and state |
 | `VoiceCallCardProps` | `<VoiceCallCard />` props |
 | `HomeScreenVoiceCall` | `homeScreen.voiceCall` options |
+| `VoiceCallConsent` | `consent` for the call card |
+| `VoiceOrbProps` | `<VoiceOrb />` props |
+| `ConversationsConfig` / `ConversationSummary` | `conversations` prop and one list row — see [Conversations & Rating](./conversations.md) |
+| `ConversationListProps` / `ConversationItemProps` | Props for a custom list or row |
+| `ConversationListSlotProps` / `ConversationItemSlotProps` | `customizeChat.conversationList` / `conversationItem` |
+| `MessageRating` / `RatingCardProps` / `RatingCardSlotProps` | `ChatMessage.rating`, the card's props, `customizeChat.ratingCard` |
+| `RatingPluginOptions` / `RatingTrigger` | `ratingPlugin()` options |
+| `LauncherNotificationItem` | One slide of `launcherNotification.config.messages` |
+| `RotatingIndexOptions` | `useRotatingIndex()` options |

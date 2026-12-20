@@ -7,6 +7,58 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
 ---
 
+## v3.2.0 — Conversations, Rating Card & Safer Links
+
+### New
+
+- **`conversations`** — split chat history into separate conversations. The list shows each
+  conversation's title, last message, date and unread count; opening one slides the thread in
+  and the header back button slides back to the list. With `navigation`, the Messages tab shows
+  the list. The widget keeps the list itself (optionally in `localStorage` via `persist`), or you
+  pass `items` + `loadMessages` to serve it from your backend. Replace the whole list with
+  `customizeChat.conversationList.component` or just the row with `customizeChat.conversationItem`.
+- **`<RatingCard />`** — 1–5 stars with an optional comment and Submit/Skip. `ratingPlugin` now
+  posts it automatically. Tweak it with `customizeChat.ratingCard` (labels, button text, comment
+  box…) or replace it with `ratingCard.component`.
+- **`<VoiceOrb />`** — pulsing gradient orb in pure CSS; respects `prefers-reduced-motion`.
+- **`layout: 'side-panel'`** — full-height drawer docked to the `position` side.
+- **Call consent** — `VoiceCallCard` and `homeScreen.voiceCall` take `consent: { label, url }`;
+  **Start call** stays disabled until it is ticked.
+- **Rotating launcher popup** — `launcherNotification.config.messages` cycles through several
+  messages every `interval` ms (pauses on hover/focus; `loop: false` stops on the last).
+  `duration` hides the popup automatically. The default timestamp now ages ("1 min ago").
+  `useRotatingIndex` and `notificationItems` are exported for custom popups.
+- `HomeScreenContext.openConversations()` and `ChatRenderContext.conversationId`,
+  `conversationView`, `openConversationList()` when conversations are on.
+
+### Demo site
+
+- **All 53 Plugins** now loads every plugin (it ran 30) and adds a **Lab** tab that fires the
+  event-driven ones — polls, payments, bookings, confetti, pins, whispers, transcripts and more.
+- The Messages tab in the Messenger Shell and All Plugins demos shows the conversation list; a new
+  **Conversations + Rating** demo covers the list, the rating card and the rotating popup.
+- The hero's plugin count now includes `aiChatPlugin` (it read 52).
+
+### Fixed
+
+- Launcher popup: Enter/Space on the × button opened the chat instead of dismissing it. The ×
+  now sits beside the clickable body rather than inside it, which also removes a nested button
+  for screen readers.
+- Launcher popup: `showOnce: false` now shows the popup again after `delay`; before, it only came
+  back after the chat had been opened and closed.
+
+### Changed
+
+- **Markdown links are sanitised.** `javascript:`, `data:` and `vbscript:` links are always
+  blocked, and only `https:`, `mailto:` and `tel:` links are clickable by default. Plain `http://`
+  links now need `markdown.allowHttp: true`. Set `markdown.allowedDomains` to limit links to your
+  own hosts (`*.example.com` matches subdomains). Blocked links render as plain text.
+- `ratingPlugin`: `onRate(rating, comment?)`, the POST body is `{ rating, comment, timestamp }`,
+  and `rating:submit` accepts `{ rating, comment }` as well as a bare number. Set `card: false`
+  for the old text prompt. New options: `allowComment`, `thankYouMessage`, `onSkip`.
+
+---
+
 ## v3.0.0 — Streaming AI Chat & Persistent Form Drafts
 
 ### Breaking changes
