@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useMemo, useDeferredValue, memo } from 'react';
+import React, { useRef, useEffect, useMemo, useDeferredValue, useContext, memo } from 'react';
 import type { ComponentType } from 'react';
 import type { ChatMessage } from '../types';
 import type {
@@ -15,6 +15,9 @@ import { QuickReplies } from './QuickReplies';
 import { TypingIndicator } from './TypingIndicator';
 import { DynamicForm } from './forms/DynamicForm';
 import { CarouselCards } from './CarouselCards';
+import { RatingCard } from './RatingCard';
+import { ChatActionType, ChatConfigContext } from '../context/ChatContext';
+import { RatingEvent, RatingStatus } from '../types/rating';
 
 interface MessageListProps {
   messages: ChatMessage[];
@@ -46,6 +49,44 @@ interface MessageItemProps extends Omit<MessageListProps, 'messages' | 'isTyping
   Bubble: NonNullable<MessageBubbleSlotProps['component']>;
   QR: NonNullable<QuickRepliesSlotProps['component']>;
 }
+
+/** The rating card under a message. Answers are written back to the message so a re-render keeps them. */
+const RatingMessage: React.FC<{ msg: ChatMessage }> = ({ msg }) => {
+  const config = useContext(ChatConfigContext);
+  const rating = msg.rating!;
+  const { component: Custom, ...slotProps } = config?.props.customizeChat?.ratingCard ?? {};
+
+  const record = (updates: Partial<NonNullable<ChatMessage['rating']>>) =>
+    config?.dispatch({
+      type: ChatActionType.UpdateMessage,
+      payload: { id: msg.id, updates: { rating: { ...rating, ...updates } } },
+    });
+
+  const cardProps = {
+    ...slotProps,
+    allowComment: rating.allowComment ?? slotProps.allowComment,
+    scale: rating.scale ?? slotProps.scale,
+    status: rating.status,
+    value: rating.value,
+    comment: rating.comment,
+    onSubmit: (value: number, comment?: string) => {
+      record({ status: RatingStatus.Submitted, value, comment });
+      config?.pluginManagerRef?.current?.emitEvent(RatingEvent.Submit, { rating: value, comment, messageId: msg.id });
+      slotProps.onSubmit?.(value, comment);
+    },
+    onSkip: () => {
+      record({ status: RatingStatus.Skipped });
+      config?.pluginManagerRef?.current?.emitEvent(RatingEvent.Skip, { messageId: msg.id });
+      slotProps.onSkip?.();
+    },
+  };
+  const Card = Custom ?? RatingCard;
+  return (
+    <div style={slotStyle}>
+      <Card {...cardProps} />
+    </div>
+  );
+};
 
 const MessageItem = memo(function MessageItem({
   msg,
@@ -81,6 +122,7 @@ const MessageItem = memo(function MessageItem({
           primaryColor={primaryColor}
         />
       )}
+      {msg.rating && <RatingMessage msg={msg} />}
       {msg.form && (
         <div style={slotStyle}>
           <DynamicForm
