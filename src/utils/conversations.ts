@@ -7,6 +7,8 @@ const TITLE_MAX = 48;
 const ATTACHMENT_PREVIEW = '📎 Attachment';
 const USER_PREFIX = 'You: ';
 const MARKDOWN_NOISE = /(\*\*|__|~~|`|\*|_)/g;
+const LINE_MARKERS = /^\s*(#{1,6}\s+|[-*•]\s+|>\s?|\d+\.\s+)/gm;
+const MARKDOWN_LINK = /\[([^\]]+)\]\([^)]*\)/g;
 
 const startOfDay = (ts: number) => {
   const d = new Date(ts);
@@ -29,7 +31,13 @@ export function formatConversationDate(timestamp: number, now: number = Date.now
 
 const isIncoming = (m: ChatMessage) => m.sender === 'bot' || m.sender === 'agent';
 
-const oneLine = (text: string) => text.replace(MARKDOWN_NOISE, '').replace(/\s+/g, ' ').trim();
+const oneLine = (text: string) =>
+  text
+    .replace(MARKDOWN_LINK, '$1')
+    .replace(LINE_MARKERS, '')
+    .replace(MARKDOWN_NOISE, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Last visible message as one plain line, "You: …" for the visitor's own. */
 export function conversationPreview(messages: ChatMessage[]): string {

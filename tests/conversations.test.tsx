@@ -50,6 +50,7 @@ describe('conversation helpers', () => {
     expect(conversationPreview([msg('user', 'x'), msg('bot', 'On its way'), msg('system', 'Agent joined')])).toBe('On its way');
     expect(conversationPreview([msg('user', undefined, { attachments: [{ name: 'a', url: 'u', type: 't' }] })])).toBe('You: 📎 Attachment');
     expect(conversationPreview([])).toBe('');
+    expect(conversationPreview([msg('bot', '## 💰 Pricing Plans\n- **Free** — [see](https://x.io)\n1. Pro')])).toBe('💰 Pricing Plans Free — see Pro');
   });
 
   it('titles from the first user message, truncated', () => {
@@ -100,6 +101,13 @@ describe('ConversationList', () => {
     { id: 'empty', title: 'Fresh', updatedAt: Date.now() },
   ];
   const base = { conversations: items, activeId: 'read', onSelect: () => {}, primaryColor: '#000' };
+
+  it('keeps long text from widening the list', () => {
+    const out = renderToStaticMarkup(<ConversationList {...base} />);
+    expect(out).toContain('grid-template-columns:minmax(0, 1fr)');
+    expect(out).toContain('overflow-x:hidden');
+    expect(out).toContain('text-overflow:ellipsis');
+  });
 
   it('renders rows with unread state, badge, date and placeholder', () => {
     const out = renderToStaticMarkup(<ConversationList {...base} onCreate={() => {}} />);

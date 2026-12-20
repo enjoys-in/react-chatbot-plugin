@@ -128,9 +128,11 @@ export function useConversations({
   const conversations = useMemo<ConversationSummary[]>(() => {
     if (config?.items) return config.items;
     const fallbackTitle = config?.defaultTitle ?? DEFAULT_TITLE;
-    return sortConversations(stored).map(({ messages: _messages, ...summary }) => ({
+    // Preview is derived on read so lists saved by an older version display cleanly.
+    return sortConversations(stored).map(({ messages, ...summary }) => ({
       ...summary,
       title: summary.title ?? fallbackTitle,
+      preview: conversationPreview(messages ?? []),
     }));
   }, [config?.items, config?.defaultTitle, stored]);
 

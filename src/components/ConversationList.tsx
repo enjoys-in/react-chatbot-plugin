@@ -54,7 +54,7 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({
       role="listitem"
       data-cb-conversation={conversation.id}
       data-unread={isUnread ? 'true' : 'false'}
-      style={{ position: 'relative' }}
+      style={{ position: 'relative', minWidth: 0 }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocus={() => setHover(true)}
@@ -68,7 +68,7 @@ export const ConversationItem: React.FC<ConversationItemProps> = ({
         style={{ ...rowStyle, background: hover || active ? HOVER : 'transparent' }}
       >
         <Avatar avatar={conversation.avatar} title={conversation.title} />
-        <span style={{ display: 'grid', gap: 2, minWidth: 0, flex: 1 }}>
+        <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, minWidth: 0, flex: 1 }}>
           <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
             <span style={{ ...typography.body, ...ellipsis, flex: 1, color: INK, fontWeight: isUnread ? 700 : 600 }}>
               {conversation.title}
@@ -164,12 +164,16 @@ export const ConversationList: React.FC<ConversationListProps> = ({
 
 const ellipsis: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
+// A grid column sizes to its content by default, so one long nowrap preview
+// widened every row past the window; minmax(0, 1fr) lets the text ellipsize.
 const listStyle: CSSProperties = {
   flex: 1,
   minHeight: 0,
   overflowY: 'auto',
+  overflowX: 'hidden',
   padding: '8px',
   display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr)',
   alignContent: 'start',
   gap: 2,
 };
