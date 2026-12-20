@@ -5,7 +5,7 @@ import {
   CheckCircle, ArrowsClockwise, MapTrifold, XCircle, ShoppingCart, MagicWand, Key,
   PuzzlePiece, Palette, SlidersHorizontal, Plug, Headset, MarkdownLogo, Trophy,
   Package, NotePencil, Lightning, SquaresFour, Heart, GithubLogo, Phone, House,
-  ChatsCircle, ChatCircleDots, CaretRight, Sparkle,
+  ChatsCircle, ChatCircleDots, CaretRight, Sparkle, ChatsTeardrop,
   type Icon, type IconProps,
 } from '@phosphor-icons/react';
 import { allDemos, categories } from './demos';
@@ -84,6 +84,7 @@ const demoIcons: Record<string, Icon> = {
   'voice-call': Phone,
   'home-screen': House,
   'messenger-nav': ChatsCircle,
+  conversations: ChatsTeardrop,
 };
 
 const categoryIcons: Record<string, Icon> = {
@@ -239,6 +240,8 @@ export const App: React.FC = () => {
           loginForm={activeDemo.loginForm}
           homeScreen={activeDemo.homeScreen}
           navigation={activeDemo.navigation}
+          conversations={activeDemo.conversations}
+          layout={activeDemo.layout}
           slashCommands={activeDemo.slashCommands}
           botAvatar={activeDemo.botAvatar}
           theme={{ mode: 'auto' }}

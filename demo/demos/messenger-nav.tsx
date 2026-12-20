@@ -46,12 +46,12 @@ const NewsPanel: React.FC<HomeScreenContext> = () => (
   <div style={panelWrap}>
     <h3 style={{ margin: 0, fontSize: 15 }}>What's new</h3>
     <div style={card}>
-      <strong>🎉 Voice calling</strong>
-      <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.75 }}>Start a call with us right from the chat.</p>
+      <strong>💬 Conversation history</strong>
+      <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.75 }}>Messages now lists your past chats with dates and unread counts.</p>
     </div>
     <div style={card}>
-      <strong>🏠 New Home screen</strong>
-      <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.75 }}>Jump to what you need with the tabs below.</p>
+      <strong>⭐ Rate your chat</strong>
+      <p style={{ margin: '6px 0 0', fontSize: 13, opacity: 0.75 }}>Tell us how we did with a quick 1–5 rating.</p>
     </div>
   </div>
 );
@@ -62,7 +62,7 @@ export const messengerNavDemo: DemoConfig = {
   id: 'messenger-nav',
   title: 'Messenger Shell',
   description:
-    'A multi-screen shell with a bottom tab bar — Home, Messages, and your own custom tabs (Help, News). Powered by the navigation prop.',
+    'A multi-screen shell with a bottom tab bar — Home, Messages (a conversation list with dates and unread counts), and your own custom tabs (Help, News).',
   icon: 'house',
   category: 'components',
 
@@ -86,10 +86,14 @@ export const messengerNavDemo: DemoConfig = {
     indicator: true,
     tabs: [
       { id: 'home', label: 'Home', icon: <HomeGlyph /> },
-      { id: 'messages', label: 'Messages', icon: <ChatGlyph />, badge: 1 },
+      { id: 'messages', label: 'Messages', icon: <ChatGlyph /> },
       { id: 'help', label: 'Help', icon: <HelpGlyph />, component: HelpPanel },
       { id: 'news', label: 'News', icon: <NewsGlyph />, badge: true, component: NewsPanel },
     ],
+  },
+
+  conversations: {
+    persist: 'messenger_nav_conversations',
   },
 
   flow: {

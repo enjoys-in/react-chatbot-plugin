@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { FlowConfig, FormConfig, StepComponentProps, FlowActionResult, ActionContext, FormFieldRenderMap, KeywordRoute, ChatPlugin, ChatCustomizeChat, LiveAgentConfig, MarkdownOptions, HomeScreenConfig, NavigationConfig, SlashCommand } from '@enjoys/react-chatbot-plugin';
+import type { FlowConfig, FormConfig, StepComponentProps, FlowActionResult, ActionContext, FormFieldRenderMap, KeywordRoute, ChatPlugin, ChatCustomizeChat, LiveAgentConfig, MarkdownOptions, HomeScreenConfig, NavigationConfig, SlashCommand, ConversationsConfig, ChatLayout } from '@enjoys/react-chatbot-plugin';
 
 export interface DemoConfig {
   id: string;
@@ -27,4 +27,6 @@ export interface DemoConfig {
   navigation?: NavigationConfig;
   botAvatar?: ReactNode | string;
   slashCommands?: SlashCommand[];
+  conversations?: ConversationsConfig;
+  layout?: ChatLayout;
 }

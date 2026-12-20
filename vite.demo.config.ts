@@ -16,10 +16,11 @@ function count(label: string, n: number): number {
   return n;
 }
 
-// Plugin factories re-exported from the public barrel: `export { xPlugin } ...`
+// Plugin factories re-exported from the public barrel: `export { xPlugin } ...`,
+// including lines that export helpers alongside the factory (aiChatPlugin).
 const pluginCount = count(
   'pluginCount',
-  (read('src/plugins/index.ts').match(/^export \{ [a-z][A-Za-z0-9]*Plugin \}/gm) ?? []).length,
+  (read('src/plugins/index.ts').match(/^export \{ [a-z][A-Za-z0-9]*Plugin\b/gm) ?? []).length,
 );
 
 // Keys of ChatCustomizeSlotMap — one per overridable UI slot.

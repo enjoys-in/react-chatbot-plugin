@@ -27,7 +27,7 @@ const MOCK_API = 'https://httpbin.org/post';
 const demo: DemoConfig = {
   id: 'plugin-showcase',
   title: 'Plugin Showcase',
-  description: 'All 30 plugins loaded — logger, persistence, rate limiting, validation, i18n, markdown, debug, and more.',
+  description: '30 everyday plugins loaded — logger, persistence, rate limiting, validation, i18n, markdown, debug, and more. See All 53 Plugins for the full set.',
   icon: '🔌',
   category: 'plugins',
   flow: {
@@ -37,7 +37,7 @@ const demo: DemoConfig = {
         id: 'welcome',
         messages: [
           'Welcome to the Plugin Showcase! 🔌',
-          'All **30 plugins** are loaded and running:',
+          '**30 plugins** are loaded and running (the **All 53 Plugins** demo has the rest):',
           '• Check the **console** for logger + debug output',
           '• **Persistence** saves your messages across reloads',
           '• **Rate limit** kicks in after 5 messages in 30s',
@@ -94,7 +94,7 @@ const demo: DemoConfig = {
       },
     ],
   },
-  greetingResponse: 'Hello! 👋 This demo showcases all 30 plugins.',
+  greetingResponse: 'Hello! 👋 This demo showcases 30 everyday plugins.',
   fallbackMessage: (text) => `Echo: "${text}" — try sending rapidly to test rate limiting!`,
   typingDelay: 300,
   plugins: [

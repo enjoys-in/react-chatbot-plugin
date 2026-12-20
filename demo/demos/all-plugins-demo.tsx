@@ -23,11 +23,46 @@ import {
   debugPlugin, devtoolsPlugin,
   // Voice
   voiceCallPlugin,
+  // Conversation
+  liveAgentPlugin, tagsPlugin, ratingPlugin, offlinePlugin, proactivePlugin, personaPlugin, pinPlugin, priorityPlugin,
+  // Engagement
+  themeTogglePlugin, confettiPlugin, whisperPlugin, messageSchedulePlugin, notificationBadgePlugin,
+  // Content
+  summaryPlugin, knowledgeBasePlugin, translationPlugin, transcriptExportPlugin, codeHighlightPlugin,
+  // Commerce
+  pollPlugin, paymentPlugin, bookingPlugin, locationPlugin,
+  useChatContext,
 } from '@enjoys/react-chatbot-plugin';
 import type { DemoConfig } from './types';
-import type { HomeScreenContext } from '@enjoys/react-chatbot-plugin';
+import type { ChatMessage, HomeScreenContext } from '@enjoys/react-chatbot-plugin';
 
 const MOCK_API = 'https://httpbin.org/post';
+const PLUGIN_COUNT = 53;
+
+/** A WebSocket stand-in that stays quiet unless the visitor asks for an agent. */
+class DemoAgentSocket {
+  readyState = 1;
+  private handlers = new Set<(e: { data: string }) => void>();
+
+  addEventListener(_event: string, handler: (e: { data: string }) => void) {
+    this.handlers.add(handler);
+  }
+
+  removeEventListener(_event: string, handler: (e: { data: string }) => void) {
+    this.handlers.delete(handler);
+  }
+
+  send(payload: string) {
+    const { event, data } = JSON.parse(payload) as { event: string; data: { text?: string } };
+    if (event !== 'user:message' || !/\bagent\b/i.test(data.text ?? '')) return;
+    this.push('agent:joined', { name: 'Rahul', avatar: '👨‍💼' }, 800);
+    this.push('agent:message', { text: 'Hi, Rahul here from support — how can I help?' }, 1800);
+  }
+
+  private push(event: string, data: unknown, delay: number) {
+    setTimeout(() => this.handlers.forEach((h) => h({ data: JSON.stringify({ event, data }) })), delay);
+  }
+}
 
 // ─── Latest additions: Home screen + bottom-nav "component shell" ─
 
@@ -43,13 +78,14 @@ const NewsGlyph = () => <Glyph d="M4 5h13v14H5a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1Zm13
 /** A custom tab body — receives HomeScreenContext, so it can drive the chat. */
 const WhatsNewPanel: React.FC<HomeScreenContext> = ({ sendMessage }) => (
   <div style={{ padding: 16, display: 'grid', gap: 10, overflowY: 'auto' }}>
-    <h3 style={{ margin: 0, fontSize: 15 }}>What's new</h3>
+    <h3 style={{ margin: 0, fontSize: 15 }}>What's new in v3.2</h3>
     {[
-      ['📞 Voice calling', 'Start a real call from the chat'],
-      ['🏠 Home screen', 'Icon actions + your own components'],
-      ['🧭 Bottom navigation', 'This tab bar — Home / Messages / custom tabs'],
-      ['🔔 Proactive popup', 'A message above the launcher after a delay'],
-      ['🤖 Bot avatar', 'An icon next to every bot reply'],
+      ['💬 Conversations', 'Messages lists past chats with date, last message and unread count'],
+      ['⭐ Rating card', '1–5 stars with an optional comment at the end of a flow'],
+      ['🔁 Rotating popup', 'The launcher popup cycles through several messages'],
+      ['🔗 Safe links', 'Markdown links limited to https, mailto, tel and your domains'],
+      ['🗂️ Side panel', 'layout="side-panel" docks a full-height drawer'],
+      ['📞 Call consent', 'Start call waits for a ticked Terms checkbox'],
     ].map(([title, desc]) => (
       <div key={title} style={{ padding: 12, borderRadius: 12, border: '1px solid var(--cb-border, rgba(9,14,21,0.12))' }}>
         <strong>{title}</strong>
@@ -66,10 +102,112 @@ const WhatsNewPanel: React.FC<HomeScreenContext> = ({ sendMessage }) => (
   </div>
 );
 
+interface LabAction {
+  label: string;
+  event: string;
+  /** A value, or a function of the current messages. */
+  payload?: unknown | ((messages: ChatMessage[]) => unknown);
+  /** Posted after the event, for plugins that work silently. */
+  note?: string;
+}
+
+const lastIncomingId = (messages: ChatMessage[]) =>
+  [...messages].reverse().find((m) => m.sender === 'bot' || m.sender === 'agent')?.id;
+
+const LAB: Array<[group: string, actions: LabAction[]]> = [
+  ['Conversation', [
+    { label: '⭐ Ask for a rating', event: 'rating:show' },
+    { label: '📌 Pin last reply', event: 'pin:add', payload: lastIncomingId, note: '📌 `pinPlugin` pinned the last reply (saved in localStorage).' },
+    { label: '🏷️ Tag “vip”', event: 'tags:add', payload: 'vip', note: '🏷️ `tagsPlugin` tagged this conversation **vip**.' },
+    { label: '🚩 Priority: high', event: 'priority:set', payload: 'high', note: '🚩 `priorityPlugin` set this conversation to **high** priority.' },
+    { label: '🕵️ Supervisor whisper', event: 'whisper:send', payload: 'Offer the annual discount.' },
+    { label: '🎭 Switch persona', event: 'persona:switch', payload: 'sales' },
+  ]],
+  ['Engagement', [
+    { label: '🎉 Confetti', event: 'confetti:fire' },
+    { label: '🌓 Toggle theme', event: 'theme:toggle', note: '🌓 `themeTogglePlugin` flipped its mode — your app applies it from `onToggle`.' },
+    {
+      label: '⏰ Message in 5s',
+      event: 'schedule:add',
+      payload: () => ({ text: '⏰ Scheduled 5 seconds ago by `messageSchedulePlugin`.', scheduledAt: Date.now() + 5000 }),
+    },
+    {
+      label: '📊 Start a poll',
+      event: 'poll:create',
+      payload: {
+        id: 'favourite',
+        question: 'Which feature do you like most?',
+        options: [
+          { label: 'Rating card', value: 'rating' },
+          { label: 'Conversations', value: 'conversations' },
+          { label: 'Voice calls', value: 'voice' },
+        ],
+      },
+    },
+  ]],
+  ['Content', [
+    { label: '📚 Search help centre', event: 'kb:search', payload: 'refund' },
+    { label: '📝 Summarise chat', event: 'summary:generate' },
+    { label: '📄 Export transcript', event: 'transcript:export', payload: 'text', note: '📄 `transcriptExportPlugin` downloaded this chat as a .txt file.' },
+    { label: '🌍 Target Spanish', event: 'translation:setLang', payload: 'es', note: '🌍 `translationPlugin` now targets **es**. Point its `endpoint` at a translation API to translate replies.' },
+  ]],
+  ['Commerce', [
+    { label: '💳 Request $19', event: 'payment:request', payload: { amount: 19, currency: 'USD', description: 'Pro plan' } },
+    { label: '📅 Booking slots', event: 'booking:getSlots', payload: () => new Date().toISOString().slice(0, 10) },
+    { label: '📍 Share location', event: 'location:share' },
+  ]],
+];
+
+/**
+ * Fires plugin events from inside the widget — the plugin manager is reachable
+ * through `useChatContext()`, so any in-widget component can drive plugins.
+ */
+const PluginLab: React.FC<HomeScreenContext> = ({ openChat }) => {
+  const { pluginManagerRef } = useChatContext();
+  const fire = ({ event, payload, note }: LabAction) => {
+    const pm = pluginManagerRef?.current;
+    const ctx = pm?.getContext();
+    if (!pm || !ctx) return;
+    openChat();
+    pm.emitEvent(event, typeof payload === 'function' ? payload(ctx.getMessages()) : payload);
+    if (note) ctx.addBotMessage(note);
+  };
+
+  return (
+    <div className="cb-scrollbar" style={{ padding: 16, display: 'grid', gap: 14, alignContent: 'start', overflowY: 'auto', flex: 1, minHeight: 0 }}>
+      <div>
+        <h3 style={{ margin: 0, fontSize: 15 }}>Plugin lab</h3>
+        <p style={{ margin: '4px 0 0', fontSize: 13, opacity: 0.75 }}>
+          Each button emits a plugin event and opens the chat to show the result.
+        </p>
+      </div>
+      {LAB.map(([group, actions]) => (
+        <div key={group} style={{ display: 'grid', gap: 6 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', opacity: 0.6 }}>{group}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {actions.map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                onClick={() => fire(action)}
+                style={{ padding: '7px 10px', borderRadius: 10, border: '1px solid var(--cb-border, rgba(9,14,21,0.14))', background: 'transparent', color: 'inherit', font: 'inherit', fontSize: 13, cursor: 'pointer' }}
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const LabGlyph = () => <Glyph d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3M7.5 14h9" />;
+
 const demo: DemoConfig = {
   id: 'all-plugins-demo',
-  title: 'All 32 Plugins Demo',
-  description: 'The ultimate kitchen-sink demo — all 32 plugins active with full interactive flow, forms, validation, markdown, i18n, scheduling, rate-limiting, voice calling, and more.',
+  title: `All ${PLUGIN_COUNT} Plugins Demo`,
+  description: `The kitchen-sink demo — all ${PLUGIN_COUNT} plugins active, with conversations, a rating card, a rotating launcher popup, and a Lab tab that fires polls, payments, bookings, confetti and more.`,
   icon: '🏆',
   category: 'plugins',
   botAvatar: <Robot size={16} weight="fill" color="#fff" />,
@@ -87,7 +225,7 @@ const demo: DemoConfig = {
   },
   keywords: [
     { patterns: ['pricing', 'price', 'cost', 'plans'], response: '💰 **Our Plans:**\n\n• **Free** — 100 messages/month\n• **Pro** — $19/mo (unlimited)\n• **Enterprise** — Custom pricing\n\n~~Hidden fees~~ — none!' },
-    { patterns: ['features', 'what can you do'], response: '⚡ **Features active right now:**\n\n- `analyticsPlugin` — tracking events\n- `persistencePlugin` — saving chat history\n- `rateLimitPlugin` — 5 msgs / 30s limit\n- `validationPlugin` — blocks profanity\n- `markdownPlugin` — renders **bold**, *italic*, `code`\n- `i18nPlugin` — multi-language support\n- `schedulerPlugin` — timed messages\n- `voiceCallPlugin` — WebRTC voice calling\n- ...and **25 more plugins**!' },
+    { patterns: ['features', 'what can you do'], response: '⚡ **Features active right now:**\n\n- `analyticsPlugin` — tracking events\n- `persistencePlugin` — saving chat history\n- `rateLimitPlugin` — 5 msgs / 30s limit\n- `validationPlugin` — blocks profanity\n- `markdownPlugin` — renders **bold**, *italic*, `code`\n- `i18nPlugin` — multi-language support\n- `schedulerPlugin` — timed messages\n- `voiceCallPlugin` — WebRTC voice calling\n- ...and **' + (PLUGIN_COUNT - 9) + ' more plugins** — open the **Lab** tab to try them!' },
     { patterns: ['badword', 'spam', 'profanity'], response: '🚫 That message was blocked by the **validation plugin**!' },
   ],
   flow: {
@@ -96,8 +234,8 @@ const demo: DemoConfig = {
       {
         id: 'welcome',
         messages: [
-          '# 🏆 All 32 Plugins — Kitchen Sink Demo\n\nWelcome! This demo runs **every single plugin** simultaneously.',
-          '**Active right now:**\n\n• 📊 Analytics & Logger — check console\n• 💾 Persistence — survives page reload\n• ⚡ Rate Limit — 5 msgs per 30s\n• 🛡️ Validation — blocks "badword"\n• 📝 Markdown — renders **bold**, *italic*, ~~strike~~, `code`\n• 🌍 i18n — multi-language\n• ⏰ Scheduler — tip in 10s, reminder in 30s\n• 🔔 Sound & Push — when tab hidden\n• 🎨 Theme — dark mode auto\n• 📞 Voice Call — tap "Call us" to start a WebRTC call\n• 🏠 Home screen + 🧭 bottom navigation — see the Home & News tabs below\n• 🤖 Bot avatar next to every reply · 🔔 proactive launcher popup\n• 🐛 Debug — press **F2** for devtools\n• ...and more!',
+          `# 🏆 All ${PLUGIN_COUNT} Plugins — Kitchen Sink Demo\n\nWelcome! This demo runs **every single plugin** simultaneously. Open the **Lab** tab to fire polls, payments, bookings, confetti and more.`,
+          '**Active right now:**\n\n• 📊 Analytics & Logger — check console\n• 💾 Persistence — survives page reload\n• ⚡ Rate Limit — 5 msgs per 30s\n• 🛡️ Validation — blocks "badword"\n• 📝 Markdown — renders **bold**, *italic*, ~~strike~~, `code`\n• 🌍 i18n — multi-language\n• ⏰ Scheduler — tip in 10s, reminder in 30s\n• 🔔 Sound & Push — when tab hidden\n• 🎨 Theme — dark mode auto\n• 📞 Voice Call — tap "Call us" to start a WebRTC call\n• 💬 Conversations — **Messages** lists past chats with date and unread count\n• ⭐ Rating card — type \"agent\" for a live agent, or finish a flow to rate\n• 🏠 Home screen + 🧭 bottom navigation — Home, Messages, Lab and News tabs\n• 🤖 Bot avatar next to every reply · 🔔 proactive launcher popup\n• 🐛 Debug — press **F2** for devtools\n• ...and more!',
         ],
         quickReplies: [
           { label: '📝 Fill a Form', value: 'form', next: 'lead_form' },
@@ -319,20 +457,72 @@ const demo: DemoConfig = {
       title: 'Talk to Support',
       triggerValue: '__voice_call__',
     }),
+
+    // ─── Conversation ────────────────────────────
+    liveAgentPlugin({ type: 'ws', instance: new DemoAgentSocket(), sessionId: 'all_plugins_demo' }),
+    tagsPlugin({ availableTags: ['vip', 'billing', 'bug'], storageKey: 'all_plugins_tags' }),
+    ratingPlugin({ triggers: ['flowEnd', 'custom'], prompt: 'How was this demo?' }),
+    offlinePlugin({ storageKey: 'all_plugins_offline', showOfflineIndicator: true }),
+    proactivePlugin({ rules: [{ trigger: 'exitIntent', message: '👋 Before you go — the **Lab** tab fires every event-driven plugin.', maxShows: 1 }] }),
+    personaPlugin({
+      storageKey: 'all_plugins_persona',
+      personas: [
+        { id: 'support', name: 'Support Bot', greeting: '🛟 Support here — ask me anything.' },
+        { id: 'sales', name: 'Sales Bot', greeting: '💼 Sales here — want to see the Pro plan?' },
+      ],
+    }),
+    pinPlugin({ storageKey: 'all_plugins_pins' }),
+    priorityPlugin({ storageKey: 'all_plugins_priority' }),
+
+    // ─── Engagement ──────────────────────────────
+    themeTogglePlugin({ storageKey: 'all_plugins_theme_toggle' }),
+    confettiPlugin({ triggers: ['rating:submit'] }),
+    whisperPlugin({ viewerRole: 'agent' }),
+    messageSchedulePlugin({ checkInterval: 1000 }),
+    notificationBadgePlugin({ updateTitle: true }),
+
+    // ─── Content ─────────────────────────────────
+    summaryPlugin({ localFallback: true }),
+    knowledgeBasePlugin({
+      articles: [
+        { id: 'refund', title: 'Refund policy', content: 'Refunds are issued within 14 days of purchase.', tags: ['refund', 'billing'], url: 'https://example.com/refunds' },
+        { id: 'shipping', title: 'Shipping times', content: 'Orders ship in 1–2 business days.', tags: ['shipping', 'delivery'] },
+      ],
+    }),
+    translationPlugin({ endpoint: MOCK_API, translateIncoming: false }),
+    transcriptExportPlugin({ format: 'text', filename: 'all-plugins-transcript' }),
+    codeHighlightPlugin({ theme: 'dark', copyButton: true }),
+
+    // ─── Commerce ────────────────────────────────
+    pollPlugin(),
+    paymentPlugin({ gateway: 'custom', endpoint: MOCK_API }),
+    bookingPlugin({ slotsEndpoint: 'https://httpbin.org/get', bookEndpoint: MOCK_API }),
+    locationPlugin({ mapProvider: 'openstreetmap' }),
   ],
   customizeChat: {
     launcherNotification: {
       config: {
         enabled: true,
-        delay: 3000,
-        heading: 'Hi there 👋',
-        message: 'This demo runs all 32 plugins. Open me to explore — or tap "Call us" to start a voice call.',
+        delay: 2000,
+        interval: 4000,
         sender: 'All Plugins Bot',
-        timestamp: 'Just now',
         showClose: true,
         openOnClick: true,
+        messages: [
+          { heading: 'Hi there 👋', message: `This demo runs all ${PLUGIN_COUNT} plugins. Open me to explore.` },
+          { heading: 'Try the Lab 🧪', message: 'Fire polls, payments, bookings and confetti from one tab.' },
+          { heading: 'Need a human? 📞', message: 'Tap "Call us" for a voice call, or type "agent".' },
+        ],
       },
     },
+    ratingCard: {
+      labels: ['Terrible', 'Bad', 'Okay', 'Good', 'Excellent'],
+    },
+  },
+
+  conversations: {
+    persist: 'all_plugins_conversations',
+    allowDelete: true,
   },
 
   // Latest: a Home screen with icon actions + a component-shell section.
@@ -342,6 +532,7 @@ const demo: DemoConfig = {
     actions: [
       { id: 'chat', label: 'Send us a message', description: 'We reply in a few minutes', icon: <ChatGlyph />, message: 'Hello!' },
       { id: 'pricing', label: 'See pricing', icon: <HomeGlyph />, onSelect: (ctx) => ctx.sendMessage('pricing') },
+      { id: 'history', label: 'Your conversations', description: 'Pick up where you left off', icon: <ChatGlyph />, onSelect: (ctx) => ctx.openConversations?.() },
     ],
     cta: { label: 'Ask a question' },
   },
@@ -351,7 +542,8 @@ const demo: DemoConfig = {
     defaultTab: 'home',
     tabs: [
       { id: 'home', label: 'Home', icon: <HomeGlyph /> },
-      { id: 'messages', label: 'Messages', icon: <ChatGlyph />, badge: 1 },
+      { id: 'messages', label: 'Messages', icon: <ChatGlyph /> },
+      { id: 'lab', label: 'Lab', icon: <LabGlyph />, component: PluginLab },
       { id: 'news', label: 'News', icon: <NewsGlyph />, badge: true, component: WhatsNewPanel },
     ],
   },

@@ -25,6 +25,7 @@ import allPluginsDemo from './all-plugins-demo';
 import voiceCall from './voice-call';
 import { homeScreenDemo } from './home-screen';
 import { messengerNavDemo } from './messenger-nav';
+import { conversationsDemo } from './conversations';
 
 export const allDemos = [
   // Basic
@@ -47,6 +48,7 @@ export const allDemos = [
   // Components
   homeScreenDemo,
   messengerNavDemo,
+  conversationsDemo,
   customComponents,
   customFields,
   customizeChat,
