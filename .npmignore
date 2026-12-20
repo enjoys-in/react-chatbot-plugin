@@ -1,0 +1,10 @@
+# package.json "files" already whitelists dist/; this is a second guard.
+tests/
+**/*.test.ts
+**/*.test.tsx
+demo/
+docs/
+src/
+banner.html
+image.png
+*.map
