@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, ReactNode } from 'react';
 import { isCallLive, VoiceCallStatus, type VoiceCallController } from '../core/VoiceCall';
 import { motion, typography } from '../styles/theme';
+import type { VoiceCallConsent } from '../types/home';
 
 export interface VoiceCallCardProps {
   controller: VoiceCallController;
@@ -15,12 +16,15 @@ export interface VoiceCallCardProps {
   startLabel?: string;
   /** Keys shown on the in-call keypad. */
   keypad?: string[];
+  /** Checkbox the visitor must tick before **Start call** is enabled. */
+  consent?: VoiceCallConsent;
 }
 
 const DEFAULT_KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const START_GREEN = '#1FAD66';
 const END_RED = '#E5484D';
 const SECOND_MS = 1000;
+const DEFAULT_CONSENT_LINK = 'View terms';
 
 const STATUS_LINE: Record<VoiceCallStatus, string> = {
   [VoiceCallStatus.Idle]: '',
@@ -198,7 +202,10 @@ export const VoiceCallCard: React.FC<VoiceCallCardProps> = ({
   accentColor = 'var(--cb-primary, #14161A)',
   startLabel = 'Start call',
   keypad = DEFAULT_KEYPAD,
+  consent,
 }) => {
+  const [agreed, setAgreed] = useState(false);
+  const canStart = !consent || agreed;
   const call = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   const [now, setNow] = useState(() => Date.now());
   const [showKeypad, setShowKeypad] = useState(false);
@@ -228,6 +235,7 @@ export const VoiceCallCard: React.FC<VoiceCallCardProps> = ({
   useEffect(() => () => void audioContext?.close().catch(() => undefined), [audioContext]);
 
   const start = () => {
+    if (!canStart) return;
     // Created inside the click so the browser lets it play.
     if (!audioContext && typeof AudioContext !== 'undefined') setAudioContext(new AudioContext());
     else void audioContext?.resume();
@@ -341,29 +349,56 @@ export const VoiceCallCard: React.FC<VoiceCallCardProps> = ({
           )}
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={start}
-          style={{
-            width: '100%',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            padding: '11px 16px',
-            border: 'none',
-            borderRadius: 12,
-            background: START_GREEN,
-            color: '#FFFFFF',
-            ...typography.body,
-            fontWeight: 600,
-            fontFamily: 'inherit',
-            cursor: 'pointer',
-          }}
-        >
-          <Svg d={PHONE} size={18} />
-          {call.status === VoiceCallStatus.Error ? 'Try again' : startLabel}
-        </button>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {consent && (
+            <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer', ...typography.subtitle, color: 'var(--cb-ink-muted, #6C6F74)' }}>
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                style={{ margin: '3px 0 0', accentColor, flex: '0 0 auto' }}
+              />
+              <span>
+                {consent.label}
+                {consent.url && (
+                  <>
+                    {' '}
+                    <a href={consent.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cb-ink, #14161A)', textDecoration: 'underline' }}>
+                      {consent.linkLabel ?? DEFAULT_CONSENT_LINK}
+                    </a>
+                  </>
+                )}
+              </span>
+            </label>
+          )}
+          <button
+            type="button"
+            onClick={start}
+            disabled={!canStart}
+            aria-disabled={!canStart}
+            style={{
+              width: '100%',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: '11px 16px',
+              border: 'none',
+              borderRadius: 12,
+              background: START_GREEN,
+              color: '#FFFFFF',
+              ...typography.body,
+              fontWeight: 600,
+              fontFamily: 'inherit',
+              cursor: canStart ? 'pointer' : 'not-allowed',
+              opacity: canStart ? 1 : 0.5,
+              transition: `opacity ${motion.control}`,
+            }}
+          >
+            <Svg d={PHONE} size={18} />
+            {call.status === VoiceCallStatus.Error ? 'Try again' : startLabel}
+          </button>
+        </div>
       )}
     </div>
   );
