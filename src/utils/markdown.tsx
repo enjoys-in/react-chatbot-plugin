@@ -1,6 +1,58 @@
 import React from 'react';
 import type { MarkdownOptions } from '../types/config';
 
+type ResolvedMarkdownOptions = Required<MarkdownOptions>;
+
+const LinkProtocol = {
+  Https: 'https:',
+  Http: 'http:',
+  Mailto: 'mailto:',
+  Tel: 'tel:',
+} as const;
+
+const NON_WEB_PROTOCOLS: string[] = [LinkProtocol.Mailto, LinkProtocol.Tel];
+const WWW_PREFIX = 'www.';
+const WILDCARD_PREFIX = '*.';
+const LINK_SOURCE = '\\[([^\\]]+)\\]\\(([^)\\s]+)\\)';
+
+function hostAllowed(hostname: string, allowedDomains: string[], allowWww: boolean): boolean {
+  const host = hostname.toLowerCase();
+  return allowedDomains.some((entry) => {
+    const domain = entry.trim().toLowerCase();
+    if (domain.startsWith(WILDCARD_PREFIX)) {
+      const base = domain.slice(WILDCARD_PREFIX.length);
+      return host === base || host.endsWith(`.${base}`);
+    }
+    return host === domain || (allowWww && host === `${WWW_PREFIX}${domain}`);
+  });
+}
+
+/**
+ * The href to render for a markdown link, or `null` when the link must stay
+ * plain text. Only https (http when allowed), mailto and tel ever pass; with
+ * `allowedDomains` set, web links must also match one of its hosts.
+ */
+export function sanitizeLinkUrl(
+  url: string,
+  options: Pick<MarkdownOptions, 'allowedDomains' | 'allowWww' | 'allowHttp'> = {},
+): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  const protocol = parsed.protocol.toLowerCase();
+  if (NON_WEB_PROTOCOLS.includes(protocol)) return parsed.href;
+
+  const webAllowed = protocol === LinkProtocol.Https || (protocol === LinkProtocol.Http && !!options.allowHttp);
+  if (!webAllowed) return null;
+
+  const domains = options.allowedDomains ?? [];
+  if (domains.length > 0 && !hostAllowed(parsed.hostname, domains, options.allowWww ?? true)) return null;
+  return parsed.href;
+}
+
 /**
  * Lightweight markdown-to-JSX renderer. No external dependencies.
  * Supports: bold, italic, code (inline + block), links, lists,
@@ -10,7 +62,7 @@ export function renderMarkdown(
   text: string,
   options: MarkdownOptions = {},
 ): React.ReactNode {
-  const cfg: Required<MarkdownOptions> = {
+  const cfg: ResolvedMarkdownOptions = {
     bold: options.bold ?? true,
     italic: options.italic ?? true,
     code: options.code ?? true,
@@ -18,6 +70,9 @@ export function renderMarkdown(
     lists: options.lists ?? true,
     strikethrough: options.strikethrough ?? true,
     headings: options.headings ?? false,
+    allowedDomains: options.allowedDomains ?? [],
+    allowWww: options.allowWww ?? true,
+    allowHttp: options.allowHttp ?? false,
   };
 
   // Split by code blocks first to avoid processing markdown inside them
@@ -42,7 +97,7 @@ export function renderMarkdown(
 
 function renderBlock(
   text: string,
-  cfg: Required<MarkdownOptions>,
+  cfg: ResolvedMarkdownOptions,
   blockKey: number,
 ): React.ReactNode[] {
   const lines = text.split('\n');
@@ -140,7 +195,7 @@ function renderBlock(
 }
 
 /** Parses inline markdown (bold, italic, code, links, strikethrough) into React nodes. */
-function renderInline(text: string, cfg: Required<MarkdownOptions>): React.ReactNode {
+function renderInline(text: string, cfg: ResolvedMarkdownOptions): React.ReactNode {
   // Build a regex that matches all inline patterns we support
   const patterns: string[] = [];
 
@@ -151,7 +206,7 @@ function renderInline(text: string, cfg: Required<MarkdownOptions>): React.React
   if (cfg.bold) patterns.push('\\*\\*([\\s\\S]+?)\\*\\*\\*?', '__([\\s\\S]+?)___?');
   if (cfg.strikethrough) patterns.push('~~([^~]+)~~');
   if (cfg.italic) patterns.push('\\*([^*]+)\\*', '(?<!\\w)_([^_]+)_(?!\\w)');
-  if (cfg.links) patterns.push('\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)');
+  if (cfg.links) patterns.push(LINK_SOURCE);
 
   if (patterns.length === 0) return text;
 
@@ -204,12 +259,19 @@ function renderInline(text: string, cfg: Required<MarkdownOptions>): React.React
       const inner = full.slice(1, -1);
       parts.push(<em key={key++}>{renderInline(inner, { ...cfg, italic: false })}</em>);
     } else if (cfg.links && full.startsWith('[')) {
-      const linkMatch = full.match(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/);
-      if (linkMatch) {
+      const linkMatch = full.match(new RegExp(LINK_SOURCE));
+      const href = linkMatch ? sanitizeLinkUrl(linkMatch[2], cfg) : null;
+      if (linkMatch && href) {
         parts.push(
-          <a key={key++} href={linkMatch[2]} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+          <a key={key++} href={href} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
             {linkMatch[1]}
           </a>,
+        );
+      } else if (linkMatch) {
+        parts.push(
+          <span key={key++} title="Link blocked" data-cb-link-blocked="" style={{ cursor: 'not-allowed', opacity: 0.7 }}>
+            {linkMatch[1]}
+          </span>,
         );
       }
     } else {
