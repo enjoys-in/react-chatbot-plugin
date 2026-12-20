@@ -9,6 +9,8 @@ import type { LiveAgentConfig } from './liveAgent';
 import type { HomeScreenConfig, HomeScreenSlotProps } from './home';
 import type { NavigationConfig } from './navigation';
 import type { SlashCommand } from './command';
+import type { RatingCardSlotProps } from './rating';
+import type { ConversationsConfig, ConversationListSlotProps, ConversationItemSlotProps, ConversationView } from './conversation';
 
 // ─── Markdown Options ────────────────────────────────────────────
 
@@ -27,7 +29,25 @@ export interface MarkdownOptions {
   strikethrough?: boolean;
   /** Render headings # ## ### (default: false) */
   headings?: boolean;
+  /**
+   * Only links to these hosts stay clickable; others render as plain text.
+   * Empty or omitted allows every `https:`, `mailto:` and `tel:` link.
+   * `*.example.com` matches any subdomain. `mailto:` and `tel:` are never domain-checked.
+   * `javascript:`, `data:` and `vbscript:` links are always blocked.
+   */
+  allowedDomains?: string[];
+  /** Also accept the `www.` form of each `allowedDomains` entry (default: true). */
+  allowWww?: boolean;
+  /** Allow plain `http://` links (default: false — only `https://`). */
+  allowHttp?: boolean;
 }
+
+export const ChatLayout = {
+  Floating: 'floating',
+  SidePanel: 'side-panel',
+} as const;
+
+export type ChatLayout = (typeof ChatLayout)[keyof typeof ChatLayout];
 
 // ─── Icon Overrides ──────────────────────────────────────────────
 
@@ -122,6 +142,12 @@ export interface ChatRenderContext {
   restartSession: () => void;
   /** Send a message programmatically */
   sendMessage: (text: string) => void;
+  /** Open conversation id, or null for a new one. Only set when `conversations` is on. */
+  conversationId?: string | null;
+  /** Show the conversation list. Only set when `conversations` is on. */
+  openConversationList?: () => void;
+  /** Whether the list or a thread is showing. Only set when `conversations` is on. */
+  conversationView?: ConversationView;
 }
 
 // ─── Events / Callbacks ─────────────────────────────────────────
@@ -182,6 +208,10 @@ export interface ChatBotProps<
   initialMessages?: ChatMessage[];
   inputPlaceholder?: string;
   position?: 'bottom-right' | 'bottom-left';
+  /** `'side-panel'` docks a full-height drawer to the `position` side (default `'floating'`). */
+  layout?: ChatLayout;
+  /** Split history into separate conversations with a list screen. */
+  conversations?: ConversationsConfig;
   showLauncher?: boolean;
   launcherIcon?: ReactNode;
   closeIcon?: ReactNode;
@@ -353,6 +383,15 @@ export interface LauncherSlotProps {
 
 // ─── Launcher Notification (proactive popup) ─────────────────────
 
+/** One slide of `LauncherNotificationConfig.messages`. Unset fields fall back to the config's. */
+export interface LauncherNotificationItem {
+  heading?: ReactNode;
+  message?: ReactNode;
+  avatar?: ReactNode | string;
+  sender?: string;
+  timestamp?: string;
+}
+
 /** Config for the proactive bubble that pops up above the launcher after a delay. */
 export interface LauncherNotificationConfig {
   /** Enable the proactive popup (default: true when a config is provided). */
@@ -363,17 +402,29 @@ export interface LauncherNotificationConfig {
   heading?: ReactNode;
   /** Main body text of the popup. */
   message?: ReactNode;
+  /**
+   * Several messages shown one after another, every `interval` ms. Each is text
+   * or an object that overrides `heading` / `message` / `sender` / `avatar` /
+   * `timestamp` for that slide. Takes precedence over `message`.
+   */
+  messages?: Array<ReactNode | LauncherNotificationItem>;
+  /** Time each of `messages` stays up, in ms (default: 4000). */
+  interval?: number;
+  /** Start over after the last of `messages` (default: true). `false` stops on the last one. */
+  loop?: boolean;
+  /** Hide the popup this many ms after it appears. Omit to keep it until dismissed. */
+  duration?: number;
   /** Avatar — an image URL or a custom node. Falls back to a default mark. */
   avatar?: ReactNode | string;
   /** Sender name shown in the meta line, e.g. "Fin". */
   sender?: string;
-  /** Timestamp text in the meta line (default: "Just now"). */
+  /** Timestamp text in the meta line. Default: "Just now", then "1 min ago", "5 min ago"… while it stays up. */
   timestamp?: string;
   /** Show the dismiss (×) button (default: true). */
   showClose?: boolean;
   /** Open the chat when the popup body is clicked (default: true). */
   openOnClick?: boolean;
-  /** Once dismissed, do not show again for the session (default: true). */
+  /** Once dismissed or auto-hidden, do not show again for the session (default: true). `false` shows it again after `delay`. */
   showOnce?: boolean;
   /** Background color override for the popup card. */
   backgroundColor?: string;
@@ -421,12 +472,15 @@ export interface ChatCustomizeSlotMap {
   launcher: LauncherSlotProps;
   launcherNotification: LauncherNotificationSlotProps;
   homeScreen: HomeScreenSlotProps;
+  ratingCard: RatingCardSlotProps;
+  conversationList: ConversationListSlotProps;
+  conversationItem: ConversationItemSlotProps;
 }
 
 /**
  * Slot map for customizing individual chat UI components.
  * Each key accepts a partial of its slot props — provide config, content, or a custom component.
- * Only the 9 defined slot keys are allowed — unknown keys cause a compile error.
+ * Only the slot keys defined in `ChatCustomizeSlotMap` are allowed — unknown keys cause a compile error.
  * Form rendering (DynamicForm / renderFormField) is never affected.
  *
  * @example

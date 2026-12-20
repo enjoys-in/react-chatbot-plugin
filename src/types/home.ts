@@ -16,6 +16,8 @@ export interface HomeScreenContext {
   data: Record<string, unknown>;
   /** Close the widget entirely. */
   close: () => void;
+  /** Show the conversation list. Present only when `conversations` is on. */
+  openConversations?: () => void;
 }
 
 /** One tappable row. `icon` is a `ReactNode`, so bring whatever icon set you
@@ -72,6 +74,18 @@ export interface HomeScreenVoiceCall {
   subtitle?: ReactNode;
   accentColor?: string;
   startLabel?: string;
+  /** Checkbox the visitor must tick before the call can start. */
+  consent?: VoiceCallConsent;
+}
+
+/** Terms the visitor must accept before **Start call** is enabled. */
+export interface VoiceCallConsent {
+  /** e.g. `'I agree to the call Terms & Conditions'`. */
+  label: string;
+  /** Opens in a new tab from a link after the label. */
+  url?: string;
+  /** Link text (default `'View terms'`). */
+  linkLabel?: string;
 }
 
 /** Primary button pinned under the content. Set `cta: null` to remove it. */

@@ -30,10 +30,23 @@ export type {
   LoginScreenSlotProps,
   LauncherSlotProps,
   LauncherNotificationConfig,
+  LauncherNotificationItem,
   LauncherNotificationSlotProps,
   ChatIconMap,
   MarkdownOptions,
 } from './config';
+export { ChatLayout } from './config';
+export type { MessageRating, RatingCardProps, RatingCardSlotProps } from './rating';
+export { RatingStatus, RatingEvent } from './rating';
+export type {
+  ConversationSummary,
+  ConversationItemProps,
+  ConversationListProps,
+  ConversationListSlotProps,
+  ConversationItemSlotProps,
+  ConversationsConfig,
+} from './conversation';
+export { ConversationView } from './conversation';
 export type { LiveAgentConfig, LiveAgentEvents, AgentInfo, ResolvedLiveAgentEvents } from './liveAgent';
 export { DEFAULT_LIVE_AGENT_EVENTS } from './liveAgent';
 
@@ -45,6 +58,7 @@ export type {
   HomeScreenCta,
   HomeScreenVoiceCall,
   HomeScreenSlotProps,
+  VoiceCallConsent,
 } from './home';
 
 export type { NavTab, NavigationConfig } from './navigation';

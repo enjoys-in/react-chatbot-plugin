@@ -1,3 +1,5 @@
+import type { MessageRating } from './rating';
+
 export type MessageSender = 'bot' | 'user' | 'system' | 'agent';
 
 export type MessageStatus = 'sent' | 'delivered' | 'read';
@@ -63,4 +65,6 @@ export interface ChatMessage {
   reactions?: MessageReaction[];
   /** Message delivery status */
   status?: MessageStatus;
+  /** Renders a rating card under the message */
+  rating?: MessageRating;
 }
