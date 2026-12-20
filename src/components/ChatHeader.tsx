@@ -169,6 +169,11 @@ export const ChatHeader = memo(function ChatHeader({ config, styles, onClose, on
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '2px', flex: '0 0 auto' }}>
+        {config.actions?.map((action) => (
+          <GhostButton key={action.id} label={action.label} onClick={action.onClick} hoverBg={hn.hover} color={hn.icon}>
+            {action.icon}
+          </GhostButton>
+        ))}
         {chatProps.enableSearch && (
           <GhostButton
             label="Search messages"

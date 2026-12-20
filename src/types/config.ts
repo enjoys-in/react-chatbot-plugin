@@ -68,6 +68,16 @@ export interface BrandingConfig {
 
 // ─── Header ──────────────────────────────────────────────────────
 
+export interface HeaderAction {
+  /** Stable React key */
+  id: string;
+  /** aria-label and tooltip, e.g. "Call us" */
+  label: string;
+  /** Icon element; size it like the built-in ones (17px) */
+  icon: ReactNode;
+  onClick: () => void;
+}
+
 export interface HeaderConfig {
   title?: string;
   subtitle?: string;
@@ -76,6 +86,8 @@ export interface HeaderConfig {
   showMinimize?: boolean;
   /** Show a restart button in the header */
   showRestart?: boolean;
+  /** Extra icon buttons, shown before Search / Restart / Minimize / Close, in this order. */
+  actions?: HeaderAction[];
 }
 
 // ─── File Upload Options ─────────────────────────────────────────

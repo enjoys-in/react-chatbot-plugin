@@ -10,6 +10,7 @@ export type {
   ChatBotProps,
   ChatCallbacks,
   KeywordRoute,
+  HeaderAction,
   HeaderConfig,
   BrandingConfig,
   FileUploadConfig,

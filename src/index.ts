@@ -150,6 +150,7 @@ export type { ChatStyles } from './styles/theme';
 export type {
   ChatBotProps,
   ChatCallbacks,
+  HeaderAction,
   HeaderConfig,
   BrandingConfig,
   FileUploadConfig,
