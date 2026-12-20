@@ -17,6 +17,7 @@ import { motion, resolveTheme } from '../styles/theme';
 import { uid } from '../utils/helpers';
 import { getVoiceCall } from '../plugins/voiceCallPlugin';
 import type { HomeScreenContext } from '../types/home';
+import { MAX_NAV_TABS } from '../types/navigation';
 import { ConversationView } from '../types/conversation';
 import { ChatLayout } from '../types/config';
 
@@ -109,13 +110,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
 
   // Bottom-navigation shell (Home / Messages / custom tabs).
   const nav = props.navigation;
-  const navTabs = nav?.tabs ?? [];
+  const navTabs = useMemo(() => (nav?.tabs ?? []).slice(0, MAX_NAV_TABS), [nav?.tabs]);
   const navEnabled = !!nav && nav.enabled !== false && navTabs.length > 0;
   const firstNonMsgTab = navTabs.find((t) => t.id !== 'messages')?.id ?? 'home';
-  const [activeTab, setActiveTab] = useState<string>(nav?.defaultTab ?? navTabs[0]?.id ?? 'home');
+  const defaultTab = navTabs.some((t) => t.id === nav?.defaultTab) ? nav?.defaultTab : undefined;
+  const [activeTab, setActiveTab] = useState<string>(defaultTab ?? navTabs[0]?.id ?? 'home');
   // The tab to return to when leaving a conversation (the last non-Messages tab).
   const [lastHomeTab, setLastHomeTab] = useState<string>(
-    nav?.defaultTab && nav.defaultTab !== 'messages' ? nav.defaultTab : firstNonMsgTab,
+    defaultTab && defaultTab !== MESSAGES_TAB ? defaultTab : firstNonMsgTab,
   );
 
   const convCfg = props.conversations;

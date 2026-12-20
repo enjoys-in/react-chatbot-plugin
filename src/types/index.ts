@@ -62,5 +62,6 @@ export type {
 } from './home';
 
 export type { NavTab, NavigationConfig } from './navigation';
+export { MAX_NAV_TABS } from './navigation';
 
 export type { SlashCommand, SlashCommandContext } from './command';

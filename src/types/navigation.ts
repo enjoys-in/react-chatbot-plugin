@@ -3,7 +3,10 @@ import type { HomeScreenContext } from './home';
 
 // ─── Bottom Navigation ───────────────────────────────────────────
 
-/** One entry in the bottom tab bar. Up to five read comfortably. */
+/** Most tabs the bar shows. Tabs past this are dropped, not squeezed in. */
+export const MAX_NAV_TABS = 5;
+
+/** One entry in the bottom tab bar. At most `MAX_NAV_TABS` (5) are shown. */
 export interface NavTab {
   /** Stable id. `'home'` renders the home screen, `'messages'` renders the
    *  conversation; any other id renders your own `component`. */
@@ -40,9 +43,9 @@ export interface NavTab {
 export interface NavigationConfig {
   /** Set `false` to keep the config but hide the bar. Default `true`. */
   enabled?: boolean;
-  /** Tabs, left to right. `'home'` and `'messages'` are built in. */
+  /** Tabs, left to right. `'home'` and `'messages'` are built in. Only the first 5 are shown. */
   tabs: NavTab[];
-  /** Tab shown when the widget opens (default: first tab, or `'home'`). */
+  /** Tab shown when the widget opens (default: first tab). Ignored if it isn't among the shown tabs. */
   defaultTab?: string;
   /** Called whenever the active tab changes. */
   onTabChange?: (tabId: string) => void;

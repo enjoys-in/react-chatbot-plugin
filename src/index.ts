@@ -238,4 +238,4 @@ export type {
   AgentInfo,
   ResolvedLiveAgentEvents,
 } from './types';
-export { DEFAULT_LIVE_AGENT_EVENTS, ChatLayout, RatingStatus, RatingEvent, ConversationView } from './types';
+export { DEFAULT_LIVE_AGENT_EVENTS, ChatLayout, RatingStatus, RatingEvent, ConversationView, MAX_NAV_TABS } from './types';

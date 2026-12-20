@@ -1,6 +1,6 @@
 import React from 'react';
 import type { CSSProperties } from 'react';
-import type { NavTab, NavigationConfig } from '../types/navigation';
+import { MAX_NAV_TABS, type NavTab, type NavigationConfig } from '../types/navigation';
 import type { ChatTheme } from '../types';
 import { neutrals, typography } from '../styles/theme';
 
@@ -58,7 +58,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ tabs, activeId, onChange, 
         flexShrink: 0,
       }}
     >
-      {tabs.map((tab) => {
+      {tabs.slice(0, MAX_NAV_TABS).map((tab) => {
         const active = tab.id === activeId;
         const icon = active ? tab.activeIcon ?? tab.icon : tab.icon;
         const shared: CSSProperties = {

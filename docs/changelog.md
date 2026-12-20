@@ -41,6 +41,10 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
 ### Fixed
 
+- Bottom navigation shows at most 5 tabs (`MAX_NAV_TABS`); extra tabs are dropped instead of
+  squeezing the bar, and a `defaultTab` pointing at a dropped tab falls back to the first.
+- Conversation list: long titles and previews truncate with "…" instead of scrolling sideways;
+  previews drop markdown markers.
 - Launcher popup: Enter/Space on the × button opened the chat instead of dismissing it. The ×
   now sits beside the clickable body rather than inside it, which also removes a nested button
   for screen readers.

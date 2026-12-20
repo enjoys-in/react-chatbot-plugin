@@ -38,7 +38,7 @@ conversation. Any other `id` renders whatever you pass as `component`.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `tabs` | `NavTab[]` | — | Tabs, left to right. Up to five read comfortably |
+| `tabs` | `NavTab[]` | — | Tabs, left to right. At most **5** are shown; extra tabs are dropped |
 | `enabled` | `boolean` | `true` | `false` keeps the config but hides the bar |
 | `defaultTab` | `string` | first tab, else `'home'` | Tab shown when the widget opens |
 | `onTabChange` | `(tabId: string) => void` | — | Fires on every tab change, including the header back button |
@@ -54,6 +54,9 @@ follows light/dark/auto mode on its own. Set them only to go off-theme.
 ---
 
 ## Tabs
+
+The bar shows at most five tabs (`MAX_NAV_TABS`). Any past the fifth are not rendered, and a
+`defaultTab` that points at one of them falls back to the first tab.
 
 ```ts
 interface NavTab {
