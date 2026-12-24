@@ -39,6 +39,18 @@ export {
   ImageIcon,
   RemoveIcon,
   RestartIcon,
+  ChevronDownIcon,
+  SearchIcon,
+  MicIcon,
+  StarIcon,
+  EditIcon,
+  TrashIcon,
+  PaperPlaneIcon,
+  ExternalLinkIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+  ErrorCircleIcon,
+  WrenchIcon,
 } from './components/icons';
 
 // ─── Forms ───────────────────────────────────────────────────────
