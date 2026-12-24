@@ -25,6 +25,8 @@ import allPluginsDemo from './all-plugins-demo';
 import voiceCall from './voice-call';
 import { homeScreenDemo } from './home-screen';
 import { messengerNavDemo } from './messenger-nav';
+import { heroHomeDemo } from './hero-home';
+import { homeCombinedDemo } from './home-combined';
 import { conversationsDemo } from './conversations';
 
 export const allDemos = [
@@ -48,6 +50,8 @@ export const allDemos = [
   // Components
   homeScreenDemo,
   messengerNavDemo,
+  heroHomeDemo,
+  homeCombinedDemo,
   conversationsDemo,
   customComponents,
   customFields,

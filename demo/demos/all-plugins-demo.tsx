@@ -32,6 +32,7 @@ import {
   // Commerce
   pollPlugin, paymentPlugin, bookingPlugin, locationPlugin,
   useChatContext,
+  HomeScreenVariant, HomeStatusLevel,
 } from '@enjoys/react-chatbot-plugin';
 import type { DemoConfig } from './types';
 import type { ChatMessage, HomeScreenContext } from '@enjoys/react-chatbot-plugin';
@@ -74,6 +75,23 @@ const Glyph: React.FC<{ d: string }> = ({ d }) => (
 const HomeGlyph = () => <Glyph d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z" />;
 const ChatGlyph = () => <Glyph d="M21 12a8 8 0 0 1-8 8H8l-5 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z" />;
 const NewsGlyph = () => <Glyph d="M4 5h13v14H5a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1Zm13 3h2a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2M7 9h7M7 13h7" />;
+
+const DocsGlyph = () => <Glyph d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h5M8.5 12.5h7M8.5 16h7" />;
+
+/** Hero logo. `currentColor` keeps it legible in dark mode. */
+const EnjoysWordmark: React.FC = () => (
+  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+    <svg width={28} height={28} viewBox="0 0 28 28" aria-hidden="true">
+      <rect x="2" y="2" width="24" height="24" rx="8" fill="currentColor" />
+      <path d="M9 16.5c1.2 1.8 2.9 2.7 5 2.7s3.8-.9 5-2.7" stroke="var(--cb-bg, #fff)" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <circle cx="10.5" cy="11" r="1.6" fill="var(--cb-bg, #fff)" />
+      <circle cx="17.5" cy="11" r="1.6" fill="var(--cb-bg, #fff)" />
+    </svg>
+    <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', lineHeight: 1 }}>Enjoys</span>
+  </span>
+);
+
+const statusCheckedAt = new Date().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** A custom tab body — receives HomeScreenContext, so it can drive the chat. */
 const WhatsNewPanel: React.FC<HomeScreenContext> = ({ sendMessage }) => (
@@ -235,7 +253,7 @@ const demo: DemoConfig = {
         id: 'welcome',
         messages: [
           `# 🏆 All ${PLUGIN_COUNT} Plugins — Kitchen Sink Demo\n\nWelcome! This demo runs **every single plugin** simultaneously. Open the **Lab** tab to fire polls, payments, bookings, confetti and more.`,
-          '**Active right now:**\n\n• 📊 Analytics & Logger — check console\n• 💾 Persistence — survives page reload\n• ⚡ Rate Limit — 5 msgs per 30s\n• 🛡️ Validation — blocks "badword"\n• 📝 Markdown — renders **bold**, *italic*, ~~strike~~, `code`\n• 🌍 i18n — multi-language\n• ⏰ Scheduler — tip in 10s, reminder in 30s\n• 🔔 Sound & Push — when tab hidden\n• 🎨 Theme — dark mode auto\n• 📞 Voice Call — tap "Call us" to start a WebRTC call\n• 💬 Conversations — **Messages** lists past chats with date and unread count\n• ⭐ Rating card — type \"agent\" for a live agent, or finish a flow to rate\n• 🏠 Home screen + 🧭 bottom navigation — Home, Messages, Lab and News tabs\n• 🤖 Bot avatar next to every reply · 🔔 proactive launcher popup\n• 🐛 Debug — press **F2** for devtools\n• ...and more!',
+          '**Active right now:**\n\n• 📊 Analytics & Logger — check console\n• 💾 Persistence — survives page reload\n• ⚡ Rate Limit — 5 msgs per 30s\n• 🛡️ Validation — blocks "badword"\n• 📝 Markdown — renders **bold**, *italic*, ~~strike~~, `code`\n• 🌍 i18n — multi-language\n• ⏰ Scheduler — tip in 10s, reminder in 30s\n• 🔔 Sound & Push — when tab hidden\n• 🎨 Theme — dark mode auto\n• 📞 Voice Call — tap "Call us" to start a WebRTC call\n• 💬 Conversations — **Messages** lists past chats with date and unread count\n• ⭐ Rating card — type \"agent\" for a live agent, or finish a flow to rate\n• 🏠 Hero home screen + 📄 in-widget pages + 🧭 bottom navigation — Home, Messages, Lab and News tabs\n• 🤖 Bot avatar next to every reply · 🔔 proactive launcher popup\n• 🐛 Debug — press **F2** for devtools\n• ...and more!',
         ],
         quickReplies: [
           { label: '📝 Fill a Form', value: 'form', next: 'lead_form' },
@@ -525,16 +543,26 @@ const demo: DemoConfig = {
     allowDelete: true,
   },
 
-  // Latest: a Home screen with icon actions + a component-shell section.
+  // Latest: the hero home — logo, tinted background, status card, one card per action.
+  // "Documentation" opens inside the widget with a back button and a progress bar.
   homeScreen: {
+    variant: HomeScreenVariant.Hero,
+    logo: <EnjoysWordmark />,
+    background: 'linear-gradient(180deg, color-mix(in srgb, #3B6FD8 16%, var(--cb-bg)) 0%, var(--cb-bg) 70%)',
     greeting: 'Hi there 👋',
-    tagline: 'Everything in one place',
+    tagline: 'How can we help?',
+    status: {
+      title: 'Status: All Systems Operational',
+      description: `Updated ${statusCheckedAt}`,
+      level: HomeStatusLevel.Operational,
+    },
     actions: [
-      { id: 'chat', label: 'Send us a message', description: 'We reply in a few minutes', icon: <ChatGlyph />, message: 'Hello!' },
+      { id: 'chat', label: 'Ask a question', description: 'AI Agent and team can help', icon: <ChatGlyph />, message: 'Hello!' },
       { id: 'pricing', label: 'See pricing', icon: <HomeGlyph />, onSelect: (ctx) => ctx.sendMessage('pricing') },
       { id: 'history', label: 'Your conversations', description: 'Pick up where you left off', icon: <ChatGlyph />, onSelect: (ctx) => ctx.openConversations?.() },
+      { id: 'docs', label: 'Documentation', icon: <DocsGlyph />, page: { url: '/#/docs/home-screen', title: 'Documentation', externalLink: true } },
     ],
-    cta: { label: 'Ask a question' },
+    cta: null,
   },
 
   // Latest: a bottom-nav shell — Home / Messages / a custom "News" tab.
