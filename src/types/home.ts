@@ -1,5 +1,37 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { VoiceCallController } from '../core/VoiceCall';
+import type { ChatPage } from './page';
+
+/** Layout of the built-in home screen. */
+export const HomeScreenVariant = {
+  /** Greeting and a grouped action list under the regular header. */
+  Default: 'default',
+  /** No header bar: a logo and close button over a tinted background, a large
+   *  greeting, and each action in its own card. */
+  Hero: 'hero',
+} as const;
+
+export type HomeScreenVariant = (typeof HomeScreenVariant)[keyof typeof HomeScreenVariant];
+
+/** How the home screen lays out its actions, independent of the variant. */
+export const HomeActionLayout = {
+  /** One card holding every action as a row, divided by hairlines. */
+  List: 'list',
+  /** Each action in its own raised card. */
+  Cards: 'cards',
+} as const;
+
+export type HomeActionLayout = (typeof HomeActionLayout)[keyof typeof HomeActionLayout];
+
+/** Severity of the status card, which picks its icon and colour. */
+export const HomeStatusLevel = {
+  Operational: 'operational',
+  Degraded: 'degraded',
+  Outage: 'outage',
+  Maintenance: 'maintenance',
+} as const;
+
+export type HomeStatusLevel = (typeof HomeStatusLevel)[keyof typeof HomeStatusLevel];
 
 // ─── Home Screen ─────────────────────────────────────────────────
 
@@ -18,6 +50,8 @@ export interface HomeScreenContext {
   close: () => void;
   /** Show the conversation list. Present only when `conversations` is on. */
   openConversations?: () => void;
+  /** Push a page over the widget: a URL in an iframe, or your own component. */
+  openPage: (page: ChatPage | string) => void;
 }
 
 /** One tappable row. `icon` is a `ReactNode`, so bring whatever icon set you
@@ -33,8 +67,10 @@ export interface HomeScreenAction {
   iconBackground?: string;
   /** Trailing element. Defaults to a chevron; pass `null` for none. */
   accessory?: ReactNode | null;
-  /** Pick one of these three — they run in this order of precedence. */
+  /** Pick one of these — they run in this order of precedence. */
   onSelect?: (ctx: HomeScreenContext) => void;
+  /** Open inside the widget: a URL in an iframe, or a full `ChatPage`. */
+  page?: ChatPage | string;
   /** Send this text as the visitor. */
   message?: string;
   /** Jump the flow to this step. */
@@ -88,6 +124,21 @@ export interface VoiceCallConsent {
   linkLabel?: string;
 }
 
+/** A status line with an icon, e.g. "All Systems Operational". */
+export interface HomeScreenStatus {
+  title: ReactNode;
+  /** Muted second line, e.g. when it was last checked. */
+  description?: ReactNode;
+  /** Default `'operational'`. */
+  level?: HomeStatusLevel;
+  /** Replace the level's icon. */
+  icon?: ReactNode;
+  /** Open your status page inside the widget when the card is tapped. */
+  page?: ChatPage | string;
+  /** Or open it in a new tab. */
+  href?: string;
+}
+
 /** Primary button pinned under the content. Set `cta: null` to remove it. */
 export interface HomeScreenCta {
   label: string;
@@ -123,6 +174,23 @@ export interface HomeScreenCta {
 export interface HomeScreenConfig {
   /** Set `false` to configure the screen but not show it. Default `true`. */
   enabled?: boolean;
+  /** `'default'` keeps the header and a grouped action list. `'hero'` drops
+   *  the header for a logo, a large greeting and one card per action. */
+  variant?: HomeScreenVariant;
+  /** `'list'` groups the actions in one card; `'cards'` gives each its own.
+   *  Defaults to `'list'` for the default variant and `'cards'` for hero, so
+   *  either variant can borrow the other's layout. */
+  actionLayout?: HomeActionLayout;
+  /** Wordmark or logo. Hero: top-left beside the close button. Default
+   *  variant: above the greeting, in place of `avatar`. A URL or any element. */
+  logo?: string | ReactNode;
+  /** Height of an image `logo` in px. Default `28`. */
+  logoHeight?: number;
+  /** CSS background behind the screen. Hero defaults to a soft gradient from
+   *  the theme accent into the surface; the default variant to the surface. */
+  background?: string;
+  /** Status card shown first, above the actions. */
+  status?: HomeScreenStatus;
   /** Muted line above the tagline. */
   greeting?: ReactNode;
   /** The prominent line. */

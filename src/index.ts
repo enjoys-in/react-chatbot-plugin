@@ -14,6 +14,7 @@ export { TypingIndicator } from './components/TypingIndicator';
 export { WelcomeScreen } from './components/WelcomeScreen';
 export { HomeScreen } from './components/HomeScreen';
 export { BottomNav } from './components/BottomNav';
+export { PageView } from './components/PageView';
 export { SlashCommandMenu } from './components/SlashCommandMenu';
 export { LoginScreen } from './components/LoginScreen';
 export { Branding } from './components/Branding';
@@ -199,6 +200,9 @@ export type {
   HomeScreenCta,
   HomeScreenVoiceCall,
   HomeScreenSlotProps,
+  HomeScreenStatus,
+  ChatPage,
+  ChatPageContext,
   NavTab,
   NavigationConfig,
   SlashCommand,
@@ -238,4 +242,4 @@ export type {
   AgentInfo,
   ResolvedLiveAgentEvents,
 } from './types';
-export { DEFAULT_LIVE_AGENT_EVENTS, ChatLayout, RatingStatus, RatingEvent, ConversationView, MAX_NAV_TABS } from './types';
+export { DEFAULT_LIVE_AGENT_EVENTS, ChatLayout, RatingStatus, RatingEvent, ConversationView, MAX_NAV_TABS, HomeScreenVariant, HomeStatusLevel, HomeActionLayout } from './types';

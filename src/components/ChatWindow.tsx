@@ -10,13 +10,15 @@ import { ChatInput } from './ChatInput';
 import { Branding } from './Branding';
 import { BottomNav } from './BottomNav';
 import { ConversationList } from './ConversationList';
+import { PageView } from './PageView';
 import { useChat } from '../hooks/useChat';
 import { useConversations } from '../hooks/useConversations';
 import { ChatActionType, useChatContext } from '../context/ChatContext';
 import { motion, resolveTheme } from '../styles/theme';
 import { uid } from '../utils/helpers';
 import { getVoiceCall } from '../plugins/voiceCallPlugin';
-import type { HomeScreenContext } from '../types/home';
+import { HomeScreenVariant, type HomeScreenContext } from '../types/home';
+import type { ChatPage } from '../types/page';
 import { MAX_NAV_TABS } from '../types/navigation';
 import { ConversationView } from '../types/conversation';
 import { ChatLayout } from '../types/config';
@@ -107,6 +109,19 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
   const homeSlot = props.customizeChat?.homeScreen?.component;
   const homeEnabled = (homeCfg?.enabled !== false && !!homeCfg) || !!homeSlot;
   const voiceCall = useMemo(() => getVoiceCall(props.plugins), [props.plugins]);
+  // The hero home draws its own logo and close button, so it replaces the header.
+  const heroHome = !homeSlot && homeCfg?.variant === HomeScreenVariant.Hero;
+
+  // A page pushed over the widget (iframe or custom content). Keyed so every
+  // open remounts it and restarts the progress bar.
+  const [page, setPage] = useState<{ key: number; page: ChatPage } | null>(null);
+  const openPage = useCallback((next: ChatPage | string) => {
+    setPage((prev) => ({ key: (prev?.key ?? 0) + 1, page: typeof next === 'string' ? { url: next } : next }));
+  }, []);
+  const closePage = useCallback(() => setPage(null), []);
+  useEffect(() => {
+    if (!state.isOpen) setPage(null);
+  }, [state.isOpen]);
 
   // Bottom-navigation shell (Home / Messages / custom tabs).
   const nav = props.navigation;
@@ -221,8 +236,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
       },
       data: state.collectedData,
       close: toggleChat,
+      openPage,
     }),
-    [goToConversation, convEnabled, openConversations, sendMessage, processFlowStep, state.collectedData, toggleChat],
+    [goToConversation, convEnabled, openConversations, sendMessage, processFlowStep, state.collectedData, toggleChat, openPage],
   );
 
   // Landing straight on the Messages tab should start the flow.
@@ -406,6 +422,28 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
     return <div style={{ display: 'none' }} />;
   }
 
+  const windowStyle: CSSProperties = {
+    ...styles.window,
+    ...posStyle,
+    ...(zIndex != null ? { zIndex } : {}),
+  };
+
+  if (page) {
+    return (
+      <div style={windowStyle}>
+        <PageView
+          key={page.key}
+          page={page.page}
+          theme={theme}
+          headerStyle={styles.header}
+          closeIcon={props.icons?.close}
+          onBack={closePage}
+          onClose={toggleChat}
+        />
+      </div>
+    );
+  }
+
   // ─── Multi-screen shell (bottom navigation) ────────────────────
   if (navEnabled) {
     const activeDef = navTabs.find((t) => t.id === activeTab) ?? navTabs[0];
@@ -413,7 +451,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
     const isHome = activeTab === 'home';
     // The tab bar is hidden inside a conversation; a header back button returns instead.
     const showNav = !isMessages || onList;
-    const navHeaderEl = !isMessages ? headerEl : onList ? listHeaderEl : threadHeaderEl;
+    const navHeaderEl = !isMessages
+      ? (isHome && heroHome && !loginBlocking ? null : headerEl)
+      : onList ? listHeaderEl : threadHeaderEl;
 
     let tabContent: React.ReactNode;
     if (loginBlocking) {
@@ -451,13 +491,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
     }
 
     return (
-      <div
-        style={{
-          ...styles.window,
-          ...posStyle,
-          ...(zIndex != null ? { zIndex } : {}),
-        }}
-      >
+      <div style={windowStyle}>
         {navHeaderEl}
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {tabContent}
@@ -474,15 +508,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ styles, position, zIndex
   }
 
   return (
-    <div
-      style={{
-        ...styles.window,
-        ...posStyle,
-        ...(zIndex != null ? { zIndex } : {}),
-      }}
-    >
+    <div style={windowStyle}>
       {/* Header */}
-      {convEnabled && !welcomeBlocking && !loginBlocking ? (onList ? listHeaderEl : threadHeaderEl) : headerEl}
+      {state.showWelcome && homeEnabled && heroHome
+        ? null
+        : convEnabled && !welcomeBlocking && !loginBlocking ? (onList ? listHeaderEl : threadHeaderEl) : headerEl}
 
       {/* Welcome Screen */}
       {/* Home Screen — takes precedence over the welcome screen */}

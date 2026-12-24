@@ -15,4 +15,10 @@ export {
   StarIcon,
   EditIcon,
   TrashIcon,
+  PaperPlaneIcon,
+  ExternalLinkIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+  ErrorCircleIcon,
+  WrenchIcon,
 } from './Icons';

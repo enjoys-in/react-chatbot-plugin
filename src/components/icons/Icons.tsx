@@ -13,6 +13,11 @@ import {
   Star,
   PencilSimple,
   Trash,
+  PaperPlaneRight,
+  ArrowSquareOut,
+  CheckCircle,
+  WarningCircle,
+  Wrench,
   type IconProps as PhosphorIconProps,
 } from '@phosphor-icons/react';
 
@@ -121,4 +126,28 @@ export const EditIcon: React.FC<IconProps> = ({ size = 14, color = 'currentColor
 
 export const TrashIcon: React.FC<IconProps> = ({ size = 14, color = 'currentColor', className, weight = 'regular' }) => (
   <Trash size={size} color={color} className={className} weight={weight} />
+);
+
+export const PaperPlaneIcon: React.FC<IconProps> = ({ size = 18, color = 'currentColor', className, weight = 'fill' }) => (
+  <PaperPlaneRight size={size} color={color} className={className} weight={weight} />
+);
+
+export const ExternalLinkIcon: React.FC<IconProps> = ({ size = 18, color = 'currentColor', className, weight = 'bold' }) => (
+  <ArrowSquareOut size={size} color={color} className={className} weight={weight} />
+);
+
+export const CheckCircleIcon: React.FC<IconProps> = ({ size = 26, color = 'currentColor', className, weight = 'fill' }) => (
+  <CheckCircle size={size} color={color} className={className} weight={weight} />
+);
+
+export const WarningCircleIcon: React.FC<IconProps> = ({ size = 26, color = 'currentColor', className, weight = 'fill' }) => (
+  <WarningCircle size={size} color={color} className={className} weight={weight} />
+);
+
+export const ErrorCircleIcon: React.FC<IconProps> = ({ size = 26, color = 'currentColor', className, weight = 'fill' }) => (
+  <XCircle size={size} color={color} className={className} weight={weight} />
+);
+
+export const WrenchIcon: React.FC<IconProps> = ({ size = 22, color = 'currentColor', className, weight = 'fill' }) => (
+  <Wrench size={size} color={color} className={className} weight={weight} />
 );

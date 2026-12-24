@@ -58,8 +58,11 @@ export type {
   HomeScreenCta,
   HomeScreenVoiceCall,
   HomeScreenSlotProps,
+  HomeScreenStatus,
   VoiceCallConsent,
 } from './home';
+export { HomeScreenVariant, HomeStatusLevel, HomeActionLayout } from './home';
+export type { ChatPage, ChatPageContext } from './page';
 
 export type { NavTab, NavigationConfig } from './navigation';
 export { MAX_NAV_TABS } from './navigation';
