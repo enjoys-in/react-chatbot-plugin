@@ -30,6 +30,8 @@ const DOCS: Record<string, [file: string, label: string]> = {
   'onboarding-wizard': ['advanced-patterns', 'Advanced patterns'],
   'keyword-fallback': ['keywords-fallback', 'Keywords & fallback'],
   'home-screen': ['home-screen', 'Home screen'],
+  'hero-home': ['home-screen', 'Home screen'],
+  'home-combined': ['home-screen', 'Home screen'],
   'messenger-nav': ['navigation', 'Navigation'],
   'custom-components': ['custom-components', 'Custom components'],
   'custom-fields': ['forms', 'Custom form fields'],
