@@ -379,6 +379,12 @@ interface ChatRenderContext {
 ```ts
 interface HomeScreenConfig {
   enabled?: boolean;              // default true
+  variant?: 'default' | 'hero';   // HomeScreenVariant
+  actionLayout?: 'list' | 'cards';// HomeActionLayout; default per variant
+  logo?: string | ReactNode;
+  logoHeight?: number;            // default 28
+  background?: string;            // CSS background
+  status?: HomeScreenStatus;      // status card, shown first
   greeting?: ReactNode;
   tagline?: ReactNode;
   avatar?: string;
@@ -402,6 +408,7 @@ interface HomeScreenAction {
   disabled?: boolean;
   // Behaviour, in order of precedence:
   onSelect?: (ctx: HomeScreenContext) => void;
+  page?: ChatPage | string;       // open inside the widget
   message?: string;               // send as the visitor
   stepId?: string;                // jump the flow to this step
   href?: string;                  // render an <a target="_blank">
@@ -730,6 +737,9 @@ interface FormFieldValidation {
 | `VoiceCallController` / `VoiceCallOptions` / `VoiceCallSnapshot` | `createVoiceCall()` return type, options and state |
 | `VoiceCallCardProps` | `<VoiceCallCard />` props |
 | `HomeScreenVoiceCall` | `homeScreen.voiceCall` options |
+| `HomeScreenStatus` / `HomeStatusLevel` | `homeScreen.status` and its levels |
+| `HomeScreenVariant` / `HomeActionLayout` | `homeScreen.variant` and `homeScreen.actionLayout` values |
+| `ChatPage` / `ChatPageContext` | A page opened with `ctx.openPage()` or `action.page`, and the props its component gets — see [Home Screen](./home-screen.md#pages) |
 | `VoiceCallConsent` | `consent` for the call card |
 | `VoiceOrbProps` | `<VoiceOrb />` props |
 | `ConversationsConfig` / `ConversationSummary` | `conversations` prop and one list row — see [Conversations & Rating](./conversations.md) |

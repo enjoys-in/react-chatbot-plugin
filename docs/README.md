@@ -38,7 +38,7 @@ bun install
 bun run dev
 ```
 
-The demo app at `http://localhost:3000` has **26 interactive demos** covering every feature, organized by category (Basic, Forms, Advanced, Components, Plugins). Click any card to load that demo, then open the chat widget.
+The demo app at `http://localhost:3000` has **28 interactive demos** covering every feature, organized by category (Basic, Forms, Advanced, Components, Plugins). Click any card to load that demo, then open the chat widget.
 
 Every demo page has a code panel under it:
 

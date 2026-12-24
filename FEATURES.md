@@ -158,7 +158,7 @@
 ## Current State (v3.2.0)
 
 - ✅ 53 plugins
-- ✅ 26 demos
+- ✅ 28 demos
 - ✅ 14 `customizeChat` slots
 - ✅ 18 form field types, persistent form drafts
 - ✅ JSON flows, async actions, conditional branching, keyword routing

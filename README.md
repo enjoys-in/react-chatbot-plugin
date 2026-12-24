@@ -28,7 +28,7 @@
 
 ---
 
-> **[Try the live demo →](https://react-chatbot-plugin.vercel.app)** 26 interactive demos: flows, forms, home screen, conversations, live agent and in-browser voice calls.
+> **[Try the live demo →](https://react-chatbot-plugin.vercel.app)** 28 interactive demos: flows, forms, home screen, conversations, live agent and in-browser voice calls.
 
 ## Why this one
 
@@ -489,10 +489,17 @@ let you drop your own components into a card shell that matches them.
 />
 ```
 
-A row routes via `onSelect`, `message`, `stepId`, or `href` (rendered as a real
+A row routes via `onSelect`, `page`, `message`, `stepId`, or `href` (rendered as a real
 `<a target="_blank">`), in that order of precedence. Pass a **component** to a
 section and it receives `HomeScreenContext` — `openChat`, `sendMessage`,
 `goToStep`, `data`, `close` — as its props, so hooks work normally inside it.
+
+Set `variant: HomeScreenVariant.Hero` for a branded screen: a `logo`, a tinted
+`background`, a large greeting, a `status` card and one card per action. Give an
+action `page: 'https://…'` (or call `ctx.openPage()`) to open a URL or your own
+component inside the widget. The page gets a back button, a close button and a
+loading bar. Mix the two styles with `actionLayout: 'list' | 'cards'` — e.g. the
+hero's logo and greeting over the classic grouped list.
 
 `homeScreen` takes precedence over `customizeChat.welcomeScreen`, which keeps
 working. Replace the screen entirely with `customizeChat.homeScreen.component`.
@@ -596,7 +603,7 @@ The controller has no UI of its own, so you can build your own call screen with 
 
 All internal components are exported for advanced use cases:
 
-**UI:** `ChatBot`, `ChatHeader`, `ChatInput`, `ChatWindow`, `Launcher`, `MessageBubble`, `MessageList`, `QuickReplies`, `TypingIndicator`, `HomeScreen`, `SlashCommandMenu`, `WelcomeScreen`, `LoginScreen`, `Branding`, `EmojiPicker`, `FileUploadButton`, `FilePreviewList`, `DynamicForm`, `VoiceCallCard`, `VoiceOrb`, `RatingCard`, `ConversationList`, `ConversationItem`
+**UI:** `ChatBot`, `ChatHeader`, `ChatInput`, `ChatWindow`, `Launcher`, `MessageBubble`, `MessageList`, `QuickReplies`, `TypingIndicator`, `HomeScreen`, `PageView`, `SlashCommandMenu`, `WelcomeScreen`, `LoginScreen`, `Branding`, `EmojiPicker`, `FileUploadButton`, `FilePreviewList`, `DynamicForm`, `VoiceCallCard`, `VoiceOrb`, `RatingCard`, `ConversationList`, `ConversationItem`
 
 **Forms:** `TextField`, `SelectField`, `RadioField`, `CheckboxField`, `FileUploadField`
 
@@ -616,7 +623,7 @@ All internal components are exported for advanced use cases:
 # Install dependencies
 bun install
 
-# Run demo (26 interactive demos)
+# Run demo (28 interactive demos)
 bun run dev
 
 # Build library

@@ -7,6 +7,30 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
 
 ---
 
+## v3.3.0 — Hero Home Screen & In-widget Pages
+
+### New
+
+- **`homeScreen.variant: 'hero'`** (`HomeScreenVariant.Hero`) — a branded home with no header
+  bar: a `logo` and close button over a tinted `background`, a large two-line greeting, and each
+  action in its own card. The trailing icon follows the action: external link for `href`, send for
+  `message`, chevron otherwise. The default variant is unchanged.
+- **`homeScreen.actionLayout`** (`HomeActionLayout`) — `'list'` or `'cards'`, so either variant
+  can use the other's action layout. `logo` and `background` now work in the default variant too.
+- **`homeScreen.status`** — status card with `operational`, `degraded`, `outage` and
+  `maintenance` levels (`HomeStatusLevel`); can open a status page.
+- **In-widget pages** — `action.page` or `ctx.openPage()` pushes a screen with a back button, a
+  close button and a progress bar under the header. Give it a `url` (framed; only `http`/`https`)
+  or your own `component`, which receives `setLoading`, `back` and `close`. `<PageView />` is
+  exported.
+
+### Demo site
+
+- **Hero Home & Pages** and **Home: Mix & Match** demos; the **All 53 Plugins** demo now opens on
+  the hero home with an in-widget Documentation page.
+
+---
+
 ## v3.2.0 — Conversations, Rating Card & Safer Links
 
 ### New
@@ -644,6 +668,7 @@ read from a live Messenger's computed styles, not estimated.
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
+| **v3.3.0** | Hero Home Screen, In-widget Pages | Prop + Component | `homeScreen.variant: 'hero'`, `actionLayout`, `status` card, `logo`/`background`; `ctx.openPage()` / `action.page` open a URL or component inside the widget with a progress bar |
 | **v3.0.0** | Streaming AI Chat (SSE), Persistent Form Drafts | Breaking + Plugin | `aiChatPlugin` streams AI replies over SSE and can send forms, quick replies and cards; `aiPlugin` removed; form drafts survive tab switches; plugins can add, update and stream messages |
 | **v2.0.0** | ESM-only, Home-Screen Voice Calls, Docs Site | Breaking + Component | ESM-only build; peer-only React; automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; docs and copyable code on the demo site |
 | **v1.27.4** | Bug Fixes & Re-render Performance | Fix + Perf | Inline `flow`/`plugins`/`liveAgent` no longer restart on re-render; forms stay submitted; `/restart` cancels pending steps; far fewer re-renders |
