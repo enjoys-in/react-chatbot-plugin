@@ -115,6 +115,11 @@ The shell is not just a switcher — a few behaviours are wired in:
 - **A `loginForm` blocks every tab** until the visitor logs in.
 - **Branding sits under the bar**, as a persistent footer rather than inside the
   thread.
+- **A hero home has no header.** With `homeScreen.variant: 'hero'` the `home` tab
+  draws its own logo and close button; other tabs keep the header.
+- **Pages cover the shell.** A page opened with `ctx.openPage()` (custom tabs get
+  `HomeScreenContext` too) hides the header and the bar until the visitor taps
+  back. See [Pages](./home-screen.md#pages).
 
 ---
 

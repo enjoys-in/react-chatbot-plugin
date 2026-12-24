@@ -23,6 +23,16 @@ All notable changes to `@enjoys/react-chatbot-plugin` are documented here.
   close button and a progress bar under the header. Give it a `url` (framed; only `http`/`https`)
   or your own `component`, which receives `setLoading`, `back` and `close`. `<PageView />` is
   exported.
+- More icons exported from the package root: `ChevronDownIcon`, `SearchIcon`, `MicIcon`,
+  `StarIcon`, `EditIcon`, `TrashIcon` (already listed in the README) and the new
+  `PaperPlaneIcon`, `ExternalLinkIcon`, `CheckCircleIcon`, `WarningCircleIcon`,
+  `ErrorCircleIcon`, `WrenchIcon`.
+
+### Docs
+
+- Home Screen guide and README: screenshots of the classic, hero and mixed styles and a page,
+  plus Mix and match, Status card and Pages sections. API reference covers `ChatPage`,
+  `HomeScreenStatus`, `openPage` and the new icons.
 
 ### Demo site
 

@@ -1,8 +1,20 @@
 # Home Screen
 
-The default screen the widget opens on: a greeting, a list of icon actions, and
-any components you supply. It replaces the older `welcomeScreen` slot — that
-still works, but `homeScreen` wins when both are set.
+The default screen the widget opens on: a greeting, your actions, an optional
+status card, and any components you supply. It comes in two styles that you can
+mix, and its actions can open pages inside the widget. It replaces the older
+`welcomeScreen` slot — that still works, but `homeScreen` wins when both are set.
+
+<table>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/enjoys-in/react-chatbot-plugin/main/docs/assets/home-default.png" width="200" alt="Classic home screen" /><br/><sub><b>Classic</b> (default)</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/enjoys-in/react-chatbot-plugin/main/docs/assets/home-hero.png" width="200" alt="Hero home screen" /><br/><sub><b>Hero</b></sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/enjoys-in/react-chatbot-plugin/main/docs/assets/home-combined.png" width="200" alt="Hero top with the classic list" /><br/><sub><b>Mix</b></sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/enjoys-in/react-chatbot-plugin/main/docs/assets/page-view.png" width="200" alt="A page opened inside the widget" /><br/><sub><b>Page</b></sub></td>
+  </tr>
+</table>
+
+The classic style:
 
 ```tsx
 <ChatBot

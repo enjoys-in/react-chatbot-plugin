@@ -80,7 +80,8 @@ This renders a chat launcher in the bottom-right corner. Click it to open the ch
 | Custom components | React widgets in steps |
 | Dynamic routing | Route based on API results |
 | Slash commands | `/` autocomplete palette; `/help`, `/back`, `/cancel`, `/restart` built in |
-| Home screen | Opening screen with icon actions and your own components |
+| Home screen | Opening screen in a classic or hero style (or a mix), with a status card and your own components |
+| In-widget pages | Open a URL or your own component inside the widget, with a loading bar |
 | Navigation | Bottom tab bar shell: Home, Messages and your own tabs |
 | Theming | Light/dark/auto colour mode, CSS variables |
 | Plugins | 53 built-in plugins (analytics, AI, i18n, CRM, etc.) |

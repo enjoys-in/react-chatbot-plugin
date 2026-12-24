@@ -110,7 +110,8 @@ function App() {
 - **Custom header/input** — Swap the header or input with your own React components
 - **Forms** — Text, select, radio, checkbox, file upload, with validation
 - **Custom form fields** — Replace any form field type with your own React component
-- **Home screen** — Default screen with icon actions and a component shell you drop your own React components into
+- **Home screen** — Two built-in styles you can mix: the classic screen (header bar, grouped icon actions) or a branded **hero** (logo, tinted background, large greeting, one card per action). Add a status card, and drop your own React components into card shells
+- **In-widget pages** — Open a URL (in an iframe) or your own component inside the widget, with back and close buttons and a loading bar under the header
 - **Messenger shell** — `navigation` adds a bottom tab bar (Home, Messages and your own tabs) with badges, an active indicator and per-tab components
 - **Theming** — Light/dark/**auto** colour mode (follows the OS), CSS variables, derived-contrast ink, shared type-scale and motion tokens
 - **File uploads** — Drag & drop, preview, size/count limits; long names truncate with the full name on hover
@@ -163,6 +164,7 @@ function App() {
 
 | Version | Features | Type | Description |
 |---------|----------|------|-------------|
+| **v3.3.0** | Hero Home Screen, In-widget Pages | Prop + Component | `homeScreen.variant: 'hero'` (logo, tinted background, large greeting, a card per action); `actionLayout` mixes the two styles; `status` card; `ctx.openPage()` / `action.page` open a URL or component inside the widget with a loading bar |
 | **v3.2.0** | Conversations, Rating Card, Safer Links | Component + Security | Conversation list with date, last message and unread count, sliding into each thread; 1–5 rating card with comment; `VoiceOrb`; side-panel layout; call consent; markdown link allowlist |
 | **v3.0.0** | Streaming AI Chat (SSE), Persistent Form Drafts | Breaking + Plugin | `aiChatPlugin` streams AI replies over SSE and can send forms, quick replies and cards; `aiPlugin` removed; form drafts survive tab switches; plugins can add, update and stream messages |
 | **v2.0.0** | ESM-only, Home-Screen Voice Calls, Docs Site | Breaking + Component | ESM-only build; peer-only React; automatic call card with timer, waveforms, mute, keypad; `createVoiceCall()`; docs and copyable code on the demo site |
@@ -193,7 +195,7 @@ Full documentation is available in the [`docs/`](./docs/) folder:
 | 14 | [Keywords & Fallback](./docs/keywords-fallback.md) | Keyword routes, greeting detection, fallback, typing delay |
 | 15 | [API Reference](./docs/api-reference.md) | All types, props, and exports |
 | 16 | [Live Agent](./docs/live-agent.md) | WebSocket / Socket.IO real-time agent chat |
-| 17 | [Home Screen](./docs/home-screen.md) | Default screen: icon actions, component shells, custom slot |
+| 17 | [Home Screen](./docs/home-screen.md) | Classic and hero styles, mix & match, status card, in-widget pages, component shells |
 | 18 | [Navigation](./docs/navigation.md) | Bottom tab bar, badges, per-tab components |
 | 19 | [Conversations & Rating](./docs/conversations.md) | Conversation list, unread counts, rating card, safe links, side panel |
 | 20 | [Voice Calls](./docs/voice-calls.md) | Browser calls, home-screen call card, mute, keypad, waveforms |
@@ -207,7 +209,7 @@ Full documentation is available in the [`docs/`](./docs/) folder:
 | `theme` | `ChatTheme` | Colours, fonts, border radius, `mode: 'light' \| 'dark' \| 'auto'` |
 | `style` | `ChatStyle` | CSS overrides for launcher, window, header, etc. |
 | `loginForm` | `FormConfig` | Pre-chat login/identification form |
-| `homeScreen` | `HomeScreenConfig` | Default screen: greeting, icon actions, your own components |
+| `homeScreen` | `HomeScreenConfig` | Default screen: classic or hero style, greeting, actions, status card, in-widget pages, your own components |
 | `slashCommands` | `SlashCommand[]` | Custom `/commands` on top of the built-ins |
 | `enableSlashCommandMenu` | `boolean` | Autocomplete menu when typing `/` (default `true`) |
 | `callbacks` | `ChatCallbacks` | Event handlers (onOpen, onClose, onMessageSend, etc.) |
@@ -494,12 +496,50 @@ A row routes via `onSelect`, `page`, `message`, `stepId`, or `href` (rendered as
 section and it receives `HomeScreenContext` — `openChat`, `sendMessage`,
 `goToStep`, `data`, `close` — as its props, so hooks work normally inside it.
 
-Set `variant: HomeScreenVariant.Hero` for a branded screen: a `logo`, a tinted
-`background`, a large greeting, a `status` card and one card per action. Give an
-action `page: 'https://…'` (or call `ctx.openPage()`) to open a URL or your own
-component inside the widget. The page gets a back button, a close button and a
-loading bar. Mix the two styles with `actionLayout: 'list' | 'cards'` — e.g. the
-hero's logo and greeting over the classic grouped list.
+#### Two styles, or a mix of both
+
+<table>
+  <tr>
+    <td align="center"><img src="./docs/assets/home-default.png" width="200" alt="Classic home screen" /><br/><sub><b>Classic</b> (default)</sub></td>
+    <td align="center"><img src="./docs/assets/home-hero.png" width="200" alt="Hero home screen" /><br/><sub><b>Hero</b></sub></td>
+    <td align="center"><img src="./docs/assets/home-combined.png" width="200" alt="Hero top with the classic list" /><br/><sub><b>Mix</b>: hero top, classic list</sub></td>
+    <td align="center"><img src="./docs/assets/page-view.png" width="200" alt="A page opened inside the widget" /><br/><sub><b>In-widget page</b></sub></td>
+  </tr>
+</table>
+
+Leave `variant` out for the classic screen above. `variant: 'hero'` swaps the
+header bar for a `logo` and close button over a tinted `background`, a large
+greeting and one card per action:
+
+```tsx
+import { HomeScreenVariant, HomeActionLayout, HomeStatusLevel } from '@enjoys/react-chatbot-plugin';
+
+<ChatBot
+  homeScreen={{
+    variant: HomeScreenVariant.Hero,
+    logo: '/logo.svg',                         // or any element
+    greeting: `Hi ${user.firstName} 👋`,
+    tagline: 'How can we help?',
+    status: { title: 'All Systems Operational', description: 'Updated 2 min ago', level: HomeStatusLevel.Operational },
+    actions: [
+      { id: 'ask',  label: 'Ask a question', description: 'AI Agent and team can help', message: 'Hi!' },
+      { id: 'docs', label: 'Documentation', page: 'https://docs.example.com' },  // opens inside the widget
+      { id: 'blog', label: 'Blog', href: 'https://example.com/blog' },           // opens a new tab
+    ],
+    cta: null,
+  }}
+/>
+```
+
+**Mix them** with `actionLayout`: `HomeActionLayout.List` puts the hero's logo
+and greeting over the classic grouped list, and `HomeActionLayout.Cards` gives
+the classic screen separate cards. `logo`, `background` and `status` work in
+both styles.
+
+**Pages:** an action with `page`, or `ctx.openPage()` from any section, tab or
+handler, opens a URL (in an iframe; only `http`/`https`) or your own component
+inside the widget. The page has a back button, a close button and a loading
+bar. A component page gets `setLoading`, `back` and `close`.
 
 `homeScreen` takes precedence over `customizeChat.welcomeScreen`, which keeps
 working. Replace the screen entirely with `customizeChat.homeScreen.component`.
@@ -607,7 +647,9 @@ All internal components are exported for advanced use cases:
 
 **Forms:** `TextField`, `SelectField`, `RadioField`, `CheckboxField`, `FileUploadField`
 
-**Icons:** `SendIcon`, `ChatBubbleIcon`, `ChevronDownIcon`, `CloseIcon`, `MinimizeIcon`, `EmojiIcon`, `AttachmentIcon`, `FileIcon`, `ImageIcon`, `RemoveIcon`, `RestartIcon`, `SearchIcon`, `MicIcon`, `StarIcon`, `EditIcon`, `TrashIcon`
+**Icons:** `SendIcon`, `ChatBubbleIcon`, `ChevronDownIcon`, `CloseIcon`, `MinimizeIcon`, `EmojiIcon`, `AttachmentIcon`, `FileIcon`, `ImageIcon`, `RemoveIcon`, `RestartIcon`, `SearchIcon`, `MicIcon`, `StarIcon`, `EditIcon`, `TrashIcon`, `PaperPlaneIcon`, `ExternalLinkIcon`, `CheckCircleIcon`, `WarningCircleIcon`, `ErrorCircleIcon`, `WrenchIcon`
+
+**Constants:** `HomeScreenVariant`, `HomeActionLayout`, `HomeStatusLevel`, `ChatLayout`, `ConversationView`, `ConversationEvent`, `RatingStatus`, `RatingEvent`, `VoiceCallStatus`, `MAX_NAV_TABS`, `DEFAULT_LIVE_AGENT_EVENTS`
 
 **Engine & Core:** `FlowEngine`, `PluginManager`, `BUILT_IN_COMMANDS`, `resolveCommands`, `parseCommand`, `filterCommands`, `commandMenuQuery`, `createEventBus`, `createHeadlessBot`, `createVoiceCall`, `LiveAgentAdapter`, `useChat`, `useLiveAgent`, `useColorScheme`, `ChatContext`, `useChatContext`
 

@@ -1,6 +1,6 @@
 # Feature Roadmap — @enjoys/react-chatbot-plugin
 
-> The original roadmap. Most of these have shipped — see [Current State](#current-state-v320) at the end.
+> The original roadmap. Most of these have shipped — see [Current State](#current-state-v330) at the end.
 
 ---
 
@@ -155,7 +155,7 @@
 
 ---
 
-## Current State (v3.2.0)
+## Current State (v3.3.0)
 
 - ✅ 53 plugins
 - ✅ 28 demos
@@ -165,7 +165,9 @@
 - ✅ Streaming AI chat over SSE (`aiChatPlugin`)
 - ✅ Live agent (WS + Socket.IO)
 - ✅ Browser voice calls with a call card, consent checkbox and `VoiceOrb`
-- ✅ Home screen, bottom navigation, slash commands
+- ✅ Home screen in a classic or hero style, or a mix; status card
+- ✅ In-widget pages (URL or component) with a loading bar
+- ✅ Bottom navigation, slash commands
 - ✅ Conversation list with dates, last message and unread counts
 - ✅ 1–5 rating card with comment
 - ✅ Rotating launcher popup

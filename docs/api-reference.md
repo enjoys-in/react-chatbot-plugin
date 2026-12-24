@@ -15,7 +15,8 @@ All exported types, components, and utilities.
 | `MessageList` | Scrollable message list |
 | `QuickReplies` | Quick reply buttons |
 | `TypingIndicator` | Typing animation |
-| `HomeScreen` | Default screen: icon actions + component shells |
+| `HomeScreen` | Default screen: classic or hero style, actions, status card, component shells |
+| `PageView` | A page over the widget: back, close, loading bar, then an iframe or your component |
 | `BottomNav` | Bottom tab bar for the multi-screen shell |
 | `LauncherNotification` | Proactive bubble above the launcher |
 | `SlashCommandMenu` | `/command` autocomplete list |
@@ -50,6 +51,14 @@ All exported types, components, and utilities.
 | `ImageIcon` | Image file icon |
 | `RemoveIcon` | Remove/delete icon |
 | `RestartIcon` | Restart button icon |
+| `ChevronDownIcon` | Down chevron (launcher when open) |
+| `SearchIcon` | Message search toggle |
+| `MicIcon` | Voice input |
+| `StarIcon` | Rating star |
+| `EditIcon` / `TrashIcon` | Edit and delete a message |
+| `PaperPlaneIcon` | Send accessory on hero home cards |
+| `ExternalLinkIcon` | Link accessory on hero home cards, page open-in-new-tab |
+| `CheckCircleIcon` / `WarningCircleIcon` / `ErrorCircleIcon` / `WrenchIcon` | Status card levels |
 
 ## Core
 
@@ -437,8 +446,42 @@ interface HomeScreenContext {
   goToStep: (stepId: string) => void;
   data: Record<string, unknown>;
   close: () => void;
+  /** Open a URL (iframe) or a ChatPage inside the widget. */
+  openPage: (page: ChatPage | string) => void;
   /** Set only when `conversations` is on. */
   openConversations?: () => void;
+}
+```
+
+### HomeScreenStatus
+
+```ts
+interface HomeScreenStatus {
+  title: ReactNode;
+  description?: ReactNode;
+  level?: 'operational' | 'degraded' | 'outage' | 'maintenance'; // HomeStatusLevel, default operational
+  icon?: ReactNode;               // replaces the level's icon
+  page?: ChatPage | string;       // tap opens it inside the widget
+  href?: string;                  // or in a new tab
+}
+```
+
+### ChatPage
+
+```ts
+interface ChatPage {
+  url?: string;                   // framed; only http(s); relative URLs resolve against the page
+  component?: ReactNode | ComponentType<ChatPageContext>;
+  title?: ReactNode;              // header text, empty by default
+  sandbox?: string;               // iframe sandbox override
+  externalLink?: boolean;         // adds an open-in-new-tab button
+  loading?: boolean;              // start the bar for a component that fetches
+}
+
+interface ChatPageContext {
+  back: () => void;
+  close: () => void;
+  setLoading: (loading: boolean) => void;
 }
 ```
 

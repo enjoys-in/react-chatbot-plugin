@@ -14,7 +14,7 @@ Comprehensive guide to `@enjoys/react-chatbot-plugin` — from basic setup to ad
 | 6 | [Custom Components](./custom-components.md) | React widgets inside flow steps |
 | 7 | [Dynamic Routing](./dynamic-routing.md) | Route based on API response status |
 | 8 | [Theming & Styling](./theming.md) | Colours, CSS variables, auto/dark mode, type scale, motion tokens |
-| 9 | [Home Screen](./home-screen.md) | Default screen: icon actions and your own components |
+| 9 | [Home Screen](./home-screen.md) | Classic and hero styles, mix & match, status card, in-widget pages |
 | 10 | [Navigation](./navigation.md) | Bottom tab bar, badges, per-tab components |
 | 11 | [Conversations & Rating](./conversations.md) | Conversation list, unread counts, rating card, safe links, side panel |
 | 12 | [Plugins](./plugins.md) | 53 built-in & custom plugins |
